@@ -471,3 +471,29 @@ main,footer{position:relative;z-index:1}
   .lp-hero h1{font-size:2.05rem}
   .lp-play,.lp-ios{padding:9px 15px}
 }
+
+/* Mobile polish 2 (user screenshots): bento phone sliver, glare, chips, spacing */
+.lp-glare{background:linear-gradient(115deg,rgba(255,255,255,.05),transparent 22%)}
+@media (max-width:700px){
+  .lp-tile-wide{align-items:center}
+  .lp-tile-phone{flex:none;width:150px;height:306px;margin:6px auto 2px;transform:rotateY(-8deg) rotateZ(2deg)}
+  .lp-glare{display:none}
+  .lp-stage{height:500px;overflow:visible}
+  .lp-chip{font-size:.72rem;padding:8px 11px;gap:6px;max-width:62vw}
+  .lp-chip-1{top:14px;inset-inline-start:0}
+  .lp-chip-2{bottom:104px;inset-inline-end:0}
+  .lp-chip-3{bottom:26px;inset-inline-start:0}
+  .lp-phone-a{left:0}.lp-phone-b{right:0}
+  .lp-stats li{padding:11px 13px}
+  .lp-stats strong{font-size:1.05rem}
+  .lp-stats span{font-size:.82rem;line-height:1.55}
+  .lp-tile{padding:20px}
+  .lp-tile .feature-icon{width:50px;height:50px;font-size:1.25rem;border-radius:16px}
+  .lp-hero{padding-bottom:34px}
+  .lp-section{padding-top:44px}
+  .lp-marquee-track{gap:22px;font-size:.92rem}
+}
+@media (max-width:380px){
+  .lp-chip{font-size:.68rem;padding:7px 9px}
+  .lp-tile-phone{width:138px;height:282px}
+}
