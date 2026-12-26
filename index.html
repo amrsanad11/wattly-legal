@@ -1,70 +1,154 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Wattly — تسوق منتجات بيتك واحجز فنيين موثّقين واعمل مقايسة تشطيبك في تطبيق واحد. حمّل Wattly من Google Play.">
-  <meta name="theme-color" content="#0a2540">
-  <link rel="canonical" href="https://wattlyapp.store/">
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Wattly">
-  <meta property="og:title" content="Wattly | تسوق وخدمات منزلية">
-  <meta property="og:description" content="منتجات بيتك، حجز فنيين موثّقين، ومقايسة تشطيبك — كل احتياجات بيتك في تطبيق واحد.">
-  <meta property="og:url" content="https://wattlyapp.store/">
-  <meta name="twitter:card" content="summary">
-  <title>Wattly | تسوق وخدمات منزلية</title>
-  <link rel="icon" type="image/png" href="data:image/png;base64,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">
-  <link rel="apple-touch-icon" href="assets/wattly-logo.png">
-  <meta property="og:image" content="https://wattlyapp.store/assets/wattly-logo.png">
-  <link rel="stylesheet" href="assets/styles.css">
-  <script src="assets/site.js" defer></script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"MobileApplication","name":"Wattly","operatingSystem":"Android","applicationCategory":"ShoppingApplication","url":"https://wattlyapp.store/","downloadUrl":"https://play.google.com/store/apps/details?id=com.wattlyapp.store","sameAs":['https://www.facebook.com/profile.php?id=61597722465433', 'https://www.instagram.com/wattly.eg/', 'https://www.tiktok.com/@wattly.eg', 'https://x.com/wattly_eg', 'https://www.linkedin.com/company/wattly-eg']}</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Wattly — تسوق منتجات بيتك واحجز فنيين موثّقين واعمل مقايسة تشطيبك في تطبيق واحد. حمّل Wattly من Google Play.">
+<meta name="theme-color" content="#062a44">
+<link rel="canonical" href="https://wattlyapp.store/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Wattly">
+<meta property="og:title" content="Wattly | تسوق وخدمات منزلية">
+<meta property="og:description" content="منتجات بيتك، حجز فنيين موثّقين، ومقايسة تشطيبك — كل احتياجات بيتك في تطبيق واحد.">
+<meta property="og:url" content="https://wattlyapp.store/">
+<meta property="og:image" content="https://wattlyapp.store/assets/wattly-logo.png">
+<meta name="twitter:card" content="summary">
+<title>Wattly | تسوق وخدمات منزلية</title>
+<link rel="icon" type="image/png" href="assets/wattly-logo.png">
+<link rel="apple-touch-icon" href="assets/wattly-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="assets/styles.css">
+<script src="assets/site.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"MobileApplication","name":"Wattly","operatingSystem":"Android","applicationCategory":"ShoppingApplication","url":"https://wattlyapp.store/","downloadUrl":"https://play.google.com/store/apps/details?id=com.wattlyapp.store","sameAs":["https://www.facebook.com/profile.php?id=61597722465433","https://www.instagram.com/wattly.eg/","https://www.tiktok.com/@wattly.eg","https://x.com/wattly_eg","https://www.linkedin.com/company/wattly-eg"]}</script>
 </head>
-<body>
-  <div class="aurora" aria-hidden="true"><span class="orb orb-a"></span><span class="orb orb-b"></span><span class="orb orb-c"></span><span class="grid-floor"></span></div>
-  <header class="site-header"><nav class="nav" aria-label="Main navigation">
-    <a class="brand" dir="ltr" href="./"><span class="brand-logo" role="img" aria-label="Wattly"></span>watt<span>ly</span></a>
-    <div class="nav-links">
-      <a href="#features"><span data-language="en">Features</span><span data-language="ar">المميزات</span></a>
-      <a href="privacy-policy.html"><span data-language="en">Privacy policy</span><span data-language="ar">سياسة الخصوصية</span></a>
-      <a href="terms-of-service.html"><span data-language="en">Terms of service</span><span data-language="ar">شروط الخدمة</span></a>
-      <a href="delete-account.html"><span data-language="en">Delete account</span><span data-language="ar">حذف الحساب</span></a>
-      <span class="language-switch" aria-label="Language"><button type="button" data-set-language="en">EN</button><button type="button" data-set-language="ar">عربي</button></span>
+<body class="landing-page">
+<div class="aurora" aria-hidden="true"><span class="orb orb-a"></span><span class="orb orb-b"></span><span class="orb orb-c"></span><span class="grid-floor"></span><span class="stars"></span></div>
+
+<header class="site-header lp-header"><nav class="nav lp-nav" aria-label="Main navigation">
+  <a class="brand" dir="ltr" href="./"><span class="brand-logo" role="img" aria-label="Wattly"></span>watt<span>ly</span></a>
+  <div class="nav-links lp-links">
+    <a href="#features" data-ar="المميزات" data-en="Features">المميزات</a>
+    <a href="#screens" data-ar="شاشات التطبيق" data-en="App screens">شاشات التطبيق</a>
+    <a href="#partners" data-ar="الشركاء" data-en="Partners">الشركاء</a>
+    <a href="privacy-policy.html" data-ar="الخصوصية" data-en="Privacy">الخصوصية</a>
+    <span class="language-switch" aria-label="Language"><button type="button" data-set-language="en">EN</button><button type="button" data-set-language="ar">عربي</button></span>
+    <a class="lp-nav-cta" href="https://play.google.com/store/apps/details?id=com.wattlyapp.store" target="_blank" rel="noopener" data-ar="حمّل التطبيق" data-en="Get the app">حمّل التطبيق</a>
+  </div>
+</nav></header>
+
+<main class="lp-main">
+  <!-- HERO -->
+  <section class="lp-hero">
+    <div class="lp-hero-copy">
+      <div class="lp-badge reveal"><span class="lp-dot"></span><span data-ar="متاح دلوقتي على Google Play" data-en="Now available on Google Play">متاح دلوقتي على Google Play</span></div>
+      <h1 class="reveal"><span data-ar="بيتك كله…" data-en="Your whole home…">بيتك كله…</span><br><span class="lp-grad" data-ar="في تطبيق واحد." data-en="in one app.">في تطبيق واحد.</span></h1>
+      <p class="lp-lead reveal" data-ar="اتسوق منتجات التشطيب والصيانة، احجز فني موثّق، واعمل مقايسة شقتك واعرف التكلفة قبل ما تبدأ — من غير لف، ومن غير مفاجآت في السعر." data-en="Shop finishing and maintenance products, book a verified pro, and estimate your apartment cost before you start — no running around, no price surprises.">اتسوق منتجات التشطيب والصيانة، احجز فني موثّق، واعمل مقايسة شقتك واعرف التكلفة قبل ما تبدأ — من غير لف، ومن غير مفاجآت في السعر.</p>
+      <div class="lp-actions reveal">
+        <a class="button store-button lp-play" href="https://play.google.com/store/apps/details?id=com.wattlyapp.store" target="_blank" rel="noopener"><span class="lp-play-icon" aria-hidden="true">▶</span><span><small data-ar="حمّله من" data-en="Get it on">حمّله من</small><strong>Google Play</strong></span></a>
+        <span class="button secondary disabled lp-ios" aria-disabled="true"><span aria-hidden="true"></span><span><small data-ar="قريبًا على" data-en="Coming soon to">قريبًا على</small><strong>iOS</strong></span></span>
+      </div>
+      <p class="lp-note reveal" data-ar="الطلبات هتفتح قريبًا — حمّل التطبيق دلوقتي وفعّل التنبيه عشان يوصلك أول ما نفتح." data-en="Ordering opens soon — download now and turn on notifications to hear the moment we open.">الطلبات هتفتح قريبًا — حمّل التطبيق دلوقتي وفعّل التنبيه عشان يوصلك أول ما نفتح.</p>
+      <ul class="lp-stats reveal">
+        <li><strong data-ar="تطبيق واحد" data-en="One app">تطبيق واحد</strong><span data-ar="منتجات + خدمات + مقايسة" data-en="Products + services + estimates">منتجات + خدمات + مقايسة</span></li>
+        <li><strong data-ar="٣٠ يوم" data-en="30 days">٣٠ يوم</strong><span data-ar="ضمان إعادة الشغل مجانًا" data-en="Free rework guarantee">ضمان إعادة الشغل مجانًا</span></li>
+        <li><strong data-ar="٤ أدوار" data-en="4 roles">٤ أدوار</strong><span data-ar="مهندس · فني · مقاول · تاجر" data-en="Engineer · Technician · Contractor · Trader">مهندس · فني · مقاول · تاجر</span></li>
+      </ul>
     </div>
-  </nav></header>
-  <main class="container">
-    <section class="hero landing reveal" data-tilt data-language="ar">
-      <span class="hero-logo" role="img" aria-label="Wattly"></span>
-      <div class="eyebrow">تطبيق Wattly على Google Play</div>
-      <h1>كل احتياجات بيتك في مكان واحد.</h1>
-      <p class="lead">اتسوق منتجات التشطيب والصيانة، احجز فني موثّق، واعمل مقايسة شقتك واعرف التكلفة قبل ما تبدأ — من غير لف ولا مفاجآت في السعر.</p>
-      <div class="actions">
-        <a class="button store-button" href="https://play.google.com/store/apps/details?id=com.wattlyapp.store" target="_blank" rel="noopener">▶ حمّل Wattly من Google Play</a>
-        <span class="button secondary disabled" aria-disabled="true">🍎 iOS — قريبًا</span>
-      </div>
-      <p class="meta">الطلبات هتفتح قريبًا — حمّل التطبيق دلوقتي وفعّل التنبيه عشان يوصلك أول ما نفتح.</p>
-    </section>
-    <section class="hero landing reveal" data-tilt data-language="en">
-      <span class="hero-logo" role="img" aria-label="Wattly"></span>
-      <div class="eyebrow">Wattly on Google Play</div>
-      <h1>Everything your home needs, in one place.</h1>
-      <p class="lead">Shop finishing and maintenance products, book a verified pro, and estimate your apartment cost before you start — no running around, no price surprises.</p>
-      <div class="actions">
-        <a class="button store-button" href="https://play.google.com/store/apps/details?id=com.wattlyapp.store" target="_blank" rel="noopener">▶ Get Wattly on Google Play</a>
-        <span class="button secondary disabled" aria-disabled="true">🍎 iOS — coming soon</span>
-      </div>
-      <p class="meta">Ordering opens soon — download the app now and turn on notifications so you hear the moment we open.</p>
-    </section>
+    <div class="lp-stage reveal" data-scene aria-hidden="true">
+      <div class="lp-halo"></div><div class="lp-ring"></div><div class="lp-ring lp-ring2"></div>
+      <div class="lp-phone lp-phone-side lp-phone-a"><span class="lp-notch"></span><span class="lp-screen scr2"></span></div>
+      <div class="lp-phone lp-phone-side lp-phone-b"><span class="lp-notch"></span><span class="lp-screen scr4"></span></div>
+      <div class="lp-phone lp-phone-main"><span class="lp-notch"></span><span class="lp-screen scr1"></span><span class="lp-glare"></span></div>
+      <div class="lp-chip lp-chip-1">🛡️ <span data-ar="ضمان إعادة شغل ٣٠ يوم" data-en="30-day rework guarantee">ضمان إعادة شغل ٣٠ يوم</span></div>
+      <div class="lp-chip lp-chip-2">🔧 <span data-ar="فني موثّق قريب منك" data-en="Verified pro near you">فني موثّق قريب منك</span></div>
+      <div class="lp-chip lp-chip-3">🧾 <span data-ar="مقايسة قبل ما تبدأ" data-en="Estimate before you start">مقايسة قبل ما تبدأ</span></div>
+      <div class="lp-floor"></div>
+    </div>
+  </section>
 
-    <section id="features" aria-labelledby="features-title-ar" data-language="ar"><h2 id="features-title-ar">Wattly بيعمل إيه؟</h2><div class="grid"><article class="card feature reveal" data-tilt><div class="feature-icon">🛒</div><h3>منتجات بيتك</h3><p>كهرباء ودهانات وسباكة وإضاءة وكل احتياجات التشطيب والصيانة في مكان واحد.</p></article><article class="card feature reveal" data-tilt><div class="feature-icon">🔧</div><h3>احجز فني</h3><p>فنيين ومهندسين ومقاولين وتجار موثّقين، واطلب الشغل وانت عارف السعر قبل ما تبدأ.</p></article><article class="card feature reveal" data-tilt><div class="feature-icon">🧾</div><h3>المقايسة</h3><p>اجمع منتجات تشطيب شقتك في مقايسة واحدة واعرف التكلفة كلها قبل التنفيذ.</p></article><article class="card feature reveal" data-tilt><div class="feature-icon">👨‍👩‍👧</div><h3>السلة المشتركة</h3><p>اتسوقوا مع بعض: خطيبك أو أهلك أو أصحابك يشاركوا معاك في نفس الطلب.</p></article><article class="card feature reveal" data-tilt><div class="feature-icon">🛡️</div><h3>ضمان إعادة الشغل</h3><p>لو الشغل محتاج يتعاد، عندك ضمان إعادة شغل مجانًا لمدة ٣٠ يوم.</p></article><article class="card feature reveal" data-tilt><div class="feature-icon">🏘️</div><h3>ناسي والمجتمع</h3><p>جيرانك وأصحابك حوالين بيتك: اسأل، شارك، واعزمهم يكسبوا معاك.</p></article></div></section>
-    <section aria-labelledby="features-title-en" data-language="en"><h2 id="features-title-en">What does Wattly do?</h2><div class="grid"><article class="card feature reveal" data-tilt><div class="feature-icon">🛒</div><h3>Products for your home</h3><p>Electrical, paint, plumbing, lighting and everything for finishing and maintenance in one place.</p></article><article class="card feature reveal" data-tilt><div class="feature-icon">🔧</div><h3>Book a pro</h3><p>Verified technicians, engineers, contractors and traders — know the price before work starts.</p></article><article class="card feature reveal" data-tilt><div class="feature-icon">🧾</div><h3>Estimates</h3><p>Collect your apartment finishing products in one estimate and see the full cost first.</p></article><article class="card feature reveal" data-tilt><div class="feature-icon">👨‍👩‍👧</div><h3>Shared cart</h3><p>Shop together: family and friends can contribute to the same order.</p></article><article class="card feature reveal" data-tilt><div class="feature-icon">🛡️</div><h3>Free rework guarantee</h3><p>If the work needs redoing, rework is free for 30 days.</p></article><article class="card feature reveal" data-tilt><div class="feature-icon">🏘️</div><h3>Community</h3><p>Neighbours and friends around your home: ask, share and invite them to earn with you.</p></article></div></section>
+  <!-- MARQUEE -->
+  <div class="lp-marquee" aria-hidden="true"><div class="lp-marquee-track">
+    <span>🛒 منتجات بيتك</span><i>✦</i><span>🔧 احجز فني</span><i>✦</i><span>🧾 مقايسة التشطيب</span><i>✦</i><span>👨‍👩‍👧 سلة مشتركة</span><i>✦</i><span>🛡️ ضمان إعادة الشغل</span><i>✦</i><span>🏘️ ناسي والمجتمع</span><i>✦</i><span>🎁 هدايا</span><i>✦</i><span>🏠 بيتي</span><i>✦</i>
+    <span>🛒 منتجات بيتك</span><i>✦</i><span>🔧 احجز فني</span><i>✦</i><span>🧾 مقايسة التشطيب</span><i>✦</i><span>👨‍👩‍👧 سلة مشتركة</span><i>✦</i><span>🛡️ ضمان إعادة الشغل</span><i>✦</i><span>🏘️ ناسي والمجتمع</span><i>✦</i><span>🎁 هدايا</span><i>✦</i><span>🏠 بيتي</span><i>✦</i>
+  </div></div>
 
-    <section class="partners reveal" data-tilt data-language="ar"><span class="partners-logo" role="img" aria-label="Wattly Partners"></span><div class="eyebrow">للمهنيين</div><h2>Wattly Partners — قريبًا</h2><p class="lead">مهندس أو فني أو مقاول أو تاجر؟ تطبيق Wattly Partners جاي قريبًا عشان تستقبل شغل، تدير متجرك أو خدماتك، وتقبض من مكان واحد.</p><p class="meta">عايز تكون من أوائل الشركاء؟ كلمنا على <a href="mailto:amr.sanad.eg@gmail.com">amr.sanad.eg@gmail.com</a> أو <a href="tel:+201104615280">01104615280</a>.</p></section>
-    <section class="partners reveal" data-tilt data-language="en"><span class="partners-logo" role="img" aria-label="Wattly Partners"></span><div class="eyebrow">For professionals</div><h2>Wattly Partners — coming soon</h2><p class="lead">Engineer, technician, contractor or trader? The Wattly Partners app is coming soon so you can receive work, manage your store or services, and get paid in one place.</p><p class="meta">Want to be among the first partners? Email <a href="mailto:amr.sanad.eg@gmail.com">amr.sanad.eg@gmail.com</a> or call <a href="tel:+201104615280">01104615280</a>.</p></section>
+  <!-- BENTO FEATURES -->
+  <section id="features" class="lp-section">
+    <div class="lp-head reveal"><div class="eyebrow" data-ar="ليه Wattly؟" data-en="Why Wattly?">ليه Wattly؟</div>
+    <h2 data-ar="كل اللي بيتك محتاجه، من غير ما تلف" data-en="Everything your home needs, without the runaround">كل اللي بيتك محتاجه، من غير ما تلف</h2></div>
+    <div class="lp-bento">
+      <article class="lp-tile lp-tile-wide reveal" data-tilt><div class="lp-tile-copy"><div class="feature-icon">🛒</div><h3 data-ar="منتجات بيتك" data-en="Products for your home">منتجات بيتك</h3><p data-ar="كهرباء ودهانات وسباكة وإضاءة وكل احتياجات التشطيب والصيانة — بأسعار واضحة في مكان واحد." data-en="Electrical, paint, plumbing, lighting and everything for finishing and maintenance — clear prices, one place.">كهرباء ودهانات وسباكة وإضاءة وكل احتياجات التشطيب والصيانة — بأسعار واضحة في مكان واحد.</p></div><div class="lp-tile-phone"><span class="lp-screen scr1"></span></div></article>
+      <article class="lp-tile reveal" data-tilt><div class="feature-icon">🔧</div><h3 data-ar="احجز فني" data-en="Book a pro">احجز فني</h3><p data-ar="فنيين ومهندسين ومقاولين وتجار موثّقين، والسعر معروف قبل ما الشغل يبدأ." data-en="Verified technicians, engineers, contractors and traders — price known before work starts.">فنيين ومهندسين ومقاولين وتجار موثّقين، والسعر معروف قبل ما الشغل يبدأ.</p></article>
+      <article class="lp-tile reveal" data-tilt><div class="feature-icon">🧾</div><h3 data-ar="المقايسة" data-en="Estimates">المقايسة</h3><p data-ar="اجمع منتجات تشطيب شقتك في مقايسة واحدة واعرف التكلفة كلها قبل التنفيذ." data-en="Collect your finishing products in one estimate and see the full cost first.">اجمع منتجات تشطيب شقتك في مقايسة واحدة واعرف التكلفة كلها قبل التنفيذ.</p></article>
+      <article class="lp-tile reveal" data-tilt><div class="feature-icon">👨‍👩‍👧</div><h3 data-ar="السلة المشتركة" data-en="Shared cart">السلة المشتركة</h3><p data-ar="اتسوقوا مع بعض: أهلك أو أصحابك يشاركوا معاك في نفس الطلب، وكل واحد يدفع حصته." data-en="Shop together: family and friends join the same order and each pays their share.">اتسوقوا مع بعض: أهلك أو أصحابك يشاركوا معاك في نفس الطلب، وكل واحد يدفع حصته.</p></article>
+      <article class="lp-tile lp-tile-glow reveal" data-tilt><div class="feature-icon">🛡️</div><h3 data-ar="ضمان إعادة الشغل" data-en="Free rework guarantee">ضمان إعادة الشغل</h3><p data-ar="لو الشغل محتاج يتعاد، إعادة الشغل مجانًا لمدة ٣٠ يوم. راحة بالك مضمونة." data-en="If the work needs redoing, rework is free for 30 days. Peace of mind, guaranteed.">لو الشغل محتاج يتعاد، إعادة الشغل مجانًا لمدة ٣٠ يوم. راحة بالك مضمونة.</p></article>
+      <article class="lp-tile reveal" data-tilt><div class="feature-icon">🏘️</div><h3 data-ar="ناسي والمجتمع" data-en="Community">ناسي والمجتمع</h3><p data-ar="جيرانك وأصحابك حوالين بيتك: اسأل، شارك، واعزمهم يكسبوا معاك." data-en="Neighbours and friends around your home: ask, share and invite them to earn with you.">جيرانك وأصحابك حوالين بيتك: اسأل، شارك، واعزمهم يكسبوا معاك.</p></article>
+    </div>
+  </section>
 
-    <section aria-labelledby="help-title-ar" data-language="ar"><h2 id="help-title-ar">كيف يمكننا مساعدتك؟</h2><div class="grid"><article class="card reveal" data-tilt><h3>حذف الحساب</h3><p>سجّل الدخول بأمان باستخدام Google لحذف حساب Wattly والبيانات المرتبطة به نهائياً.</p><p><a href="delete-account.html">الانتقال إلى صفحة الحذف ←</a></p></article><article class="card reveal" data-tilt><h3>الخصوصية</h3><p>تعرّف على كيفية استخدام Wattly لخدمات Firebase والإشعارات والإعلانات.</p><p><a href="privacy-policy.html">عرض سياسة الخصوصية ←</a></p></article><article class="card reveal" data-tilt><h3>شروط الخدمة</h3><p>اقرأ الشروط التي تسري عند إنشاء حساب أو تقديم طلب أو حجز خدمة.</p><p><a href="terms-of-service.html">عرض شروط الخدمة ←</a></p></article><article class="card reveal" data-tilt><h3>التواصل مع الدعم</h3><p>راسلنا عبر <a href="mailto:amr.sanad.eg@gmail.com">amr.sanad.eg@gmail.com</a> أو اتصل على <a href="tel:+201104615280">01104615280</a>.</p></article></div></section>
-    <section aria-labelledby="help-title-en" data-language="en"><h2 id="help-title-en">How can we help?</h2><div class="grid"><article class="card reveal" data-tilt><h3>Account deletion</h3><p>Sign in securely with Google and permanently delete your Wattly account and associated data.</p><p><a href="delete-account.html">Go to deletion page →</a></p></article><article class="card reveal" data-tilt><h3>Privacy</h3><p>Learn how Wattly uses Firebase, notifications, and advertising services.</p><p><a href="privacy-policy.html">View privacy policy →</a></p></article><article class="card reveal" data-tilt><h3>Terms of service</h3><p>Read the terms that apply when you create an account, place an order, or book a service.</p><p><a href="terms-of-service.html">View terms of service →</a></p></article><article class="card reveal" data-tilt><h3>Contact support</h3><p>Email <a href="mailto:amr.sanad.eg@gmail.com">amr.sanad.eg@gmail.com</a> or call <a href="tel:+201104615280">01104615280</a>.</p></article></div></section>
-  </main>
-  <footer><div class="container footer-inner"><span class="footer-brand" dir="ltr"><span class="brand-logo small" role="img" aria-label="Wattly"></span> © 2026 Wattly</span><span><a href="https://www.facebook.com/profile.php?id=61597722465433" target="_blank" rel="noopener">Facebook</a> · <a href="https://www.instagram.com/wattly.eg/" target="_blank" rel="noopener">Instagram</a> · <a href="https://www.tiktok.com/@wattly.eg" target="_blank" rel="noopener">TikTok</a> · <a href="https://x.com/wattly_eg" target="_blank" rel="noopener">X</a> · <a href="https://www.linkedin.com/company/wattly-eg" target="_blank" rel="noopener">LinkedIn</a></span><span><a href="https://play.google.com/store/apps/details?id=com.wattlyapp.store" target="_blank" rel="noopener">Google Play</a> · <a href="mailto:amr.sanad.eg@gmail.com">amr.sanad.eg@gmail.com</a> · <a href="privacy-policy.html"><span data-language="en">Privacy</span><span data-language="ar">الخصوصية</span></a> · <a href="terms-of-service.html"><span data-language="en">Terms</span><span data-language="ar">الشروط</span></a></span></div></footer>
+  <!-- SCREENS -->
+  <section id="screens" class="lp-section">
+    <div class="lp-head reveal"><div class="eyebrow" data-ar="من جوه التطبيق" data-en="Inside the app">من جوه التطبيق</div>
+    <h2 data-ar="شاشات حقيقية من Wattly" data-en="Real screens from Wattly">شاشات حقيقية من Wattly</h2>
+    <p class="lp-sub" data-ar="اسحب عشان تشوف أكتر ←" data-en="Drag to explore →">اسحب عشان تشوف أكتر ←</p></div>
+    <div class="lp-rail reveal" data-rail>
+      <figure class="lp-shot"><div class="lp-phone lp-phone-shot"><span class="lp-notch"></span><span class="lp-screen scr1"></span></div><figcaption data-ar="كل احتياجات بيتك في مكان واحد" data-en="Everything your home needs">كل احتياجات بيتك في مكان واحد</figcaption></figure>
+      <figure class="lp-shot"><div class="lp-phone lp-phone-shot"><span class="lp-notch"></span><span class="lp-screen scr2"></span></div><figcaption data-ar="احجز فني في دقائق" data-en="Book a pro in minutes">احجز فني في دقائق</figcaption></figure>
+      <figure class="lp-shot"><div class="lp-phone lp-phone-shot"><span class="lp-notch"></span><span class="lp-screen scr3"></span></div><figcaption data-ar="قوائم ومقايسات منظمة لبيتك" data-en="Organised lists &amp; estimates">قوائم ومقايسات منظمة لبيتك</figcaption></figure>
+      <figure class="lp-shot"><div class="lp-phone lp-phone-shot"><span class="lp-notch"></span><span class="lp-screen scr4"></span></div><figcaption data-ar="شراء بسيط ودفع واضح بالأرقام" data-en="Simple shopping, clear totals">شراء بسيط ودفع واضح بالأرقام</figcaption></figure>
+      <figure class="lp-shot"><div class="lp-phone lp-phone-shot"><span class="lp-notch"></span><span class="lp-screen scr5"></span></div><figcaption data-ar="بيتي — بيتك كله في صفحة واحدة" data-en="My Home — your home in one page">بيتي — بيتك كله في صفحة واحدة</figcaption></figure>
+      <figure class="lp-shot"><div class="lp-phone lp-phone-shot"><span class="lp-notch"></span><span class="lp-screen scr8"></span></div><figcaption data-ar="المجتمع — مجتمع جيرانك حواليك" data-en="Community — neighbours around you">المجتمع — مجتمع جيرانك حواليك</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- HOW -->
+  <section class="lp-section">
+    <div class="lp-head reveal"><div class="eyebrow" data-ar="ازاي بيشتغل؟" data-en="How it works">ازاي بيشتغل؟</div>
+    <h2 data-ar="٣ خطوات وبيتك جاهز" data-en="Three steps and your home is ready">٣ خطوات وبيتك جاهز</h2></div>
+    <ol class="lp-steps">
+      <li class="reveal" data-tilt><span class="lp-step-num">١</span><h3 data-ar="حمّل واعمل حسابك" data-en="Download &amp; sign up">حمّل واعمل حسابك</h3><p data-ar="نزّل Wattly من Google Play وسجّل دخولك بجوجل في ثواني." data-en="Get Wattly on Google Play and sign in with Google in seconds.">نزّل Wattly من Google Play وسجّل دخولك بجوجل في ثواني.</p></li>
+      <li class="reveal" data-tilt><span class="lp-step-num">٢</span><h3 data-ar="اطلب أو احجز" data-en="Order or book">اطلب أو احجز</h3><p data-ar="اتسوق منتجاتك، اعمل مقايستك، أو احجز فني موثّق — والسعر واضح قبل ما تبدأ." data-en="Shop products, build an estimate, or book a verified pro — price clear before you start.">اتسوق منتجاتك، اعمل مقايستك، أو احجز فني موثّق — والسعر واضح قبل ما تبدأ.</p></li>
+      <li class="reveal" data-tilt><span class="lp-step-num">٣</span><h3 data-ar="استلم وانت مطمن" data-en="Relax, it's covered">استلم وانت مطمن</h3><p data-ar="تابع طلبك خطوة بخطوة، وضمان إعادة الشغل بيحميك ٣٠ يوم." data-en="Track your order step by step, with a 30-day rework guarantee behind you.">تابع طلبك خطوة بخطوة، وضمان إعادة الشغل بيحميك ٣٠ يوم.</p></li>
+    </ol>
+  </section>
+
+  <!-- PARTNERS -->
+  <section id="partners" class="lp-partners reveal" data-tilt>
+    <div class="lp-partners-copy">
+      <span class="partners-logo" role="img" aria-label="Wattly Partners"></span>
+      <div class="eyebrow" data-ar="للمهنيين" data-en="For professionals">للمهنيين</div>
+      <h2>Wattly Partners — <span data-ar="قريبًا" data-en="coming soon">قريبًا</span></h2>
+      <p class="lead" data-ar="مهندس أو فني أو مقاول أو تاجر؟ تطبيق Wattly Partners جاي قريبًا عشان تستقبل شغل، تدير متجرك أو خدماتك، وتقبض من مكان واحد." data-en="Engineer, technician, contractor or trader? Wattly Partners is coming soon so you can receive work, manage your store or services, and get paid in one place.">مهندس أو فني أو مقاول أو تاجر؟ تطبيق Wattly Partners جاي قريبًا عشان تستقبل شغل، تدير متجرك أو خدماتك، وتقبض من مكان واحد.</p>
+      <ul class="lp-roles"><li data-ar="مهندس" data-en="Engineer">مهندس</li><li data-ar="فني" data-en="Technician">فني</li><li data-ar="مقاول" data-en="Contractor">مقاول</li><li data-ar="تاجر" data-en="Trader">تاجر</li></ul>
+      <p class="meta"><span data-ar="عايز تكون من أوائل الشركاء؟ كلمنا على" data-en="Want to be among the first partners? Contact">عايز تكون من أوائل الشركاء؟ كلمنا على</span> <a href="mailto:amr.sanad.eg@gmail.com">amr.sanad.eg@gmail.com</a> · <a href="tel:+201104615280" dir="ltr">01104615280</a></p>
+    </div>
+    <div class="lp-partners-art" aria-hidden="true"><div class="lp-orbit"><span class="lp-orbit-core"></span><span class="lp-orbit-dot d1">📐</span><span class="lp-orbit-dot d2">🔧</span><span class="lp-orbit-dot d3">🏗️</span><span class="lp-orbit-dot d4">🏪</span></div></div>
+  </section>
+
+  <!-- DOWNLOAD CTA -->
+  <section class="lp-cta reveal">
+    <span class="hero-logo lp-cta-logo" role="img" aria-label="Wattly"></span>
+    <h2 data-ar="جاهز تخلي بيتك أسهل؟" data-en="Ready to make home easier?">جاهز تخلي بيتك أسهل؟</h2>
+    <p data-ar="حمّل Wattly دلوقتي وخلي كل احتياجات بيتك في جيبك." data-en="Download Wattly now and keep your whole home in your pocket.">حمّل Wattly دلوقتي وخلي كل احتياجات بيتك في جيبك.</p>
+    <div class="lp-actions lp-actions-center">
+      <a class="button store-button lp-play" href="https://play.google.com/store/apps/details?id=com.wattlyapp.store" target="_blank" rel="noopener"><span class="lp-play-icon" aria-hidden="true">▶</span><span><small data-ar="حمّله من" data-en="Get it on">حمّله من</small><strong>Google Play</strong></span></a>
+      <span class="button secondary disabled lp-ios" aria-disabled="true"><span><small data-ar="قريبًا على" data-en="Coming soon to">قريبًا على</small><strong>iOS</strong></span></span>
+    </div>
+  </section>
+
+  <!-- HELP -->
+  <section class="lp-section lp-help">
+    <div class="lp-head reveal"><h2 data-ar="كيف يمكننا مساعدتك؟" data-en="How can we help?">كيف يمكننا مساعدتك؟</h2></div>
+    <div class="grid lp-help-grid">
+      <article class="card reveal" data-tilt><h3 data-ar="حذف الحساب" data-en="Account deletion">حذف الحساب</h3><p data-ar="سجّل الدخول بأمان باستخدام Google لحذف حساب Wattly والبيانات المرتبطة به نهائياً." data-en="Sign in securely with Google and permanently delete your Wattly account and associated data.">سجّل الدخول بأمان باستخدام Google لحذف حساب Wattly والبيانات المرتبطة به نهائياً.</p><p><a href="delete-account.html" data-ar="الانتقال إلى صفحة الحذف ←" data-en="Go to deletion page →">الانتقال إلى صفحة الحذف ←</a></p></article>
+      <article class="card reveal" data-tilt><h3 data-ar="الخصوصية" data-en="Privacy">الخصوصية</h3><p data-ar="تعرّف على كيفية استخدام Wattly لخدمات Firebase والإشعارات والإعلانات." data-en="Learn how Wattly uses Firebase, notifications, and advertising services.">تعرّف على كيفية استخدام Wattly لخدمات Firebase والإشعارات والإعلانات.</p><p><a href="privacy-policy.html" data-ar="عرض سياسة الخصوصية ←" data-en="View privacy policy →">عرض سياسة الخصوصية ←</a></p></article>
+      <article class="card reveal" data-tilt><h3 data-ar="شروط الخدمة" data-en="Terms of service">شروط الخدمة</h3><p data-ar="اقرأ الشروط التي تسري عند إنشاء حساب أو تقديم طلب أو حجز خدمة." data-en="Read the terms that apply when you create an account, place an order, or book a service.">اقرأ الشروط التي تسري عند إنشاء حساب أو تقديم طلب أو حجز خدمة.</p><p><a href="terms-of-service.html" data-ar="عرض شروط الخدمة ←" data-en="View terms of service →">عرض شروط الخدمة ←</a></p></article>
+      <article class="card reveal" data-tilt><h3 data-ar="التواصل مع الدعم" data-en="Contact support">التواصل مع الدعم</h3><p><a href="mailto:amr.sanad.eg@gmail.com">amr.sanad.eg@gmail.com</a> · <a href="tel:+201104615280" dir="ltr">01104615280</a></p></article>
+    </div>
+  </section>
+</main>
+
+<footer><div class="container footer-inner"><span class="footer-brand" dir="ltr"><span class="brand-logo small" role="img" aria-label="Wattly"></span> © 2026 Wattly</span><span><a href="https://www.facebook.com/profile.php?id=61597722465433" target="_blank" rel="noopener">Facebook</a> · <a href="https://www.instagram.com/wattly.eg/" target="_blank" rel="noopener">Instagram</a> · <a href="https://www.tiktok.com/@wattly.eg" target="_blank" rel="noopener">TikTok</a> · <a href="https://x.com/wattly_eg" target="_blank" rel="noopener">X</a> · <a href="https://www.linkedin.com/company/wattly-eg" target="_blank" rel="noopener">LinkedIn</a></span><span><a href="https://play.google.com/store/apps/details?id=com.wattlyapp.store" target="_blank" rel="noopener">Google Play</a> · <a href="mailto:amr.sanad.eg@gmail.com">amr.sanad.eg@gmail.com</a> · <a href="privacy-policy.html" data-ar="الخصوصية" data-en="Privacy">الخصوصية</a> · <a href="terms-of-service.html" data-ar="الشروط" data-en="Terms">الشروط</a></span></div></footer>
 </body>
 </html>
