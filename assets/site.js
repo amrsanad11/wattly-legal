@@ -1,4 +1,4 @@
-const language = localStorage.getItem('wattly-language') || 'en';
+const language = localStorage.getItem('wattly-language') || 'ar';
 
 function setLanguage(nextLanguage) {
   const selected = nextLanguage === 'ar' ? 'ar' : 'en';
