@@ -188,3 +188,4 @@ h1,h2,h3{color:#fff}
 footer{border-top:1px solid rgba(255,255,255,.16);background:rgba(10,37,64,.45);backdrop-filter:blur(16px) saturate(150%);-webkit-backdrop-filter:blur(16px) saturate(150%);color:#cfe8ec}
 .hero-logo,.partners-logo,.brand-logo{box-shadow:0 14px 34px rgba(4,20,38,.45)}
 @media (prefers-reduced-transparency:reduce){.card,.hero.landing,.partners,.site-header,footer{background:rgba(10,37,64,.92);backdrop-filter:none;-webkit-backdrop-filter:none}}
+.brand,.footer-brand{direction:ltr;unicode-bidi:isolate}
