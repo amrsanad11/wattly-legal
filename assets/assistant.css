@@ -95,3 +95,13 @@ a.wa-card-link:hover b{text-decoration:underline}
   .wa-user{max-width:100%}
 }
 @media(prefers-reduced-motion:reduce){.wa-spin{animation:none}}
+
+.wa-products{margin-top:12px}
+.wa-products-head{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}
+.wa-products-head b{color:#002045}
+.wa-products-head span,.wa-no-products{color:#536471;font-size:13px;line-height:1.6}
+.wa-no-products{border:1px dashed #e7edf0;border-radius:14px;padding:10px 12px;margin-top:12px;background:#fff}
+.wa-products .wa-cards{margin-top:0}
+.wa-card-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.wa-product-card img,.wa-product-card .wa-card-ic{width:72px;height:72px}
+.wa-product-card .wa-price{font-size:17px}

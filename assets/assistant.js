@@ -7,7 +7,10 @@
    POST /assistant/feedback {answer_id,rating:1|-1}.
    Privacy: public Wattly info only, never other people's private data.
    write_post = draft to copy, never auto-published. Card actions confirm
-   first and open existing community detail flows — no auto-pay. */
+   first and open existing community detail flows — no auto-pay.
+   Product cards render ONLY from backend cards[] (real DB products):
+   type+positive id+title+finite price required, canonical
+   /community/product/<id> link, no invented stock/seller/discount. */
 (function () {
   var API = "https://api.wattlyapp.store/api/v1";
   var root = document.getElementById("wattly-assistant");
@@ -153,27 +156,82 @@
       return esc(part);
     }).join("");
   }
-  function cardsHtml(cards) {
-    var list = (Array.isArray(cards) ? cards : []).slice(0, 12);
-    if (!list.length) return "";
-    return '<div class="wa-cards">' + list.map(function (c) {
-      var href = safeHref(c), img = safeImg(c.image_url || "");
-      var k = String(c.type || "").toLowerCase();
-      var action = (["product", "service", "technician", "provider"].indexOf(k) >= 0 && href)
-        ? '<button type="button" class="wa-card-btn" data-wa-action data-kind="' + esc(k) +
-          '" data-href="' + esc(href) + '" data-title="' + esc(c.title || "") + '">' +
-          esc(k === "product" ? t("ضيف للسلة / اطلب", "Add to cart / order")
-                              : t("احجز / كلّم الفني", "Book / contact pro")) + "</button>" : "";
-      var inner = (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">'
-                       : '<span class="wa-card-ic" aria-hidden="true">✦</span>') +
-        '<span class="wa-card-main"><b dir="auto">' + esc(c.title || "Wattly") + "</b>" +
-        (c.subtitle ? '<span class="wa-card-sub" dir="auto">' + esc(c.subtitle) + "</span>" : "") +
-        (c.price != null && c.price !== "" ? '<span class="wa-price">' + fmtPrice(c.price) + "</span>" : "") +
-        "</span>";
-      var main = href ? '<a class="wa-card-link" href="' + esc(href) + '">' + inner + "</a>"
-                      : '<div class="wa-card-link">' + inner + "</div>";
-      return '<div class="wa-card">' + main + (action ? '<div class="wa-card-action">' + action + "</div>" : "") + "</div>";
-    }).join("") + "</div>";
+  function validCard(c) {
+    if (!c || typeof c !== "object") return null;
+    var k = String(c.type || "").toLowerCase().trim();
+    if (["product", "service", "technician", "provider", "post", "auction",
+         "tender", "deal", "review"].indexOf(k) < 0) return null;
+    var id = Number(c.id), title = String(c.title || "").trim();
+    if (!Number.isInteger(id) || id <= 0 || !title) return null;
+    var price = null;
+    if (c.price != null && c.price !== "") {
+      price = Number(c.price);
+      if (!Number.isFinite(price) || price < 0) return null;
+    }
+    if (k === "product" && price == null) return null;
+    var out = {}; for (var key in c) out[key] = c[key];
+    out.type = k; out.id = id; out.title = title; out.price = price;
+    out.subtitle = String(c.subtitle || "").trim().slice(0, 240);
+    return out;
+  }
+  function cardHref(c) {
+    /* Canonical link from type+id only; card.url ignored for products
+       (and every routable kind) so no fake/external product link renders. */
+    if (["post", "auction", "tender", "service", "product", "deal", "review"].indexOf(c.type) >= 0)
+      return "/community/" + c.type + "/" + c.id;
+    if ((c.type === "technician" || c.type === "provider") && c.username)
+      return "/community/profile/" + encodeURIComponent(c.username);
+    if (c.type === "technician" || c.type === "provider") return safeHref(c);
+    return "";
+  }
+  function cardHtml(c) {
+    var href = cardHref(c), img = safeImg(c.image_url || "");
+    var isProduct = c.type === "product";
+    var action = ((isProduct || c.type === "service" || c.type === "technician" ||
+                   c.type === "provider") && href)
+      ? '<button type="button" class="wa-card-btn" data-wa-action data-kind="' + esc(c.type) +
+        '" data-href="' + esc(href) + '" data-title="' + esc(c.title) + '">' +
+        esc(isProduct ? t("ضيف للسلة / اطلب", "Add to cart / order")
+                      : t("احجز / كلّم الفني", "Book / contact pro")) + "</button>" : "";
+    var inner = (img ? '<img src="' + esc(img) + '" alt="' + esc(c.title) + '" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">'
+                     : '<span class="wa-card-ic" aria-hidden="true">✦</span>') +
+      '<span class="wa-card-main"><b dir="auto">' + esc(c.title) + "</b>" +
+      (c.subtitle ? '<span class="wa-card-sub" dir="auto">' + esc(c.subtitle) + "</span>" : "") +
+      '<span class="wa-card-meta"><span class="wa-tag">' +
+      esc(isProduct ? t("منتج من واتلي", "Wattly product") : c.type) + "</span>" +
+      (c.price != null ? '<span class="wa-price">' + fmtPrice(c.price) + "</span>" : "") +
+      "</span></span>";
+    var main = href ? '<a class="wa-card-link" href="' + esc(href) + '">' + inner + "</a>"
+                    : '<div class="wa-card-link">' + inner + "</div>";
+    return '<div class="wa-card' + (isProduct ? " wa-product-card" : "") + '"' +
+      (isProduct ? ' data-product-id="' + c.id + '"' : "") + ">" + main +
+      (action ? '<div class="wa-card-action">' + action + "</div>" : "") + "</div>";
+  }
+  function cardsHtml(cards, forMode) {
+    var seen = {}, list = [];
+    (Array.isArray(cards) ? cards : []).forEach(function (raw) {
+      if (list.length >= 12) return;
+      var c = validCard(raw); if (!c) return;
+      var key = c.type + ":" + c.id; if (seen[key]) return;
+      seen[key] = 1; list.push(c);
+    });
+    var products = list.filter(function (c) { return c.type === "product"; });
+    var others = list.filter(function (c) { return c.type !== "product"; });
+    var html = "";
+    if (products.length) {
+      html += '<div class="wa-products"><div class="wa-products-head"><b>' +
+        esc(t("منتجات من كتالوج واتلي", "Products from the Wattly catalog")) + "</b><span>" +
+        esc(t("الاسم والصورة والسعر من واتلي — راجع صفحة المنتج قبل الطلب.",
+              "Name, image and price come from Wattly — check the product page before ordering.")) +
+        '</span></div><div class="wa-cards">' + products.map(cardHtml).join("") + "</div></div>";
+    } else if (forMode === "suggest") {
+      html += '<p class="wa-no-products" role="status">' + esc(t(
+        "ملقيناش منتجات مؤكدة من كتالوج واتلي مطابقة لطلبك في الرد ده — جرّب توصف المنتج بكلمات تانية أو دوّر في المجتمع.",
+        "No confirmed Wattly catalog products matched this answer — try describing the product differently or search the community.")) + "</p>";
+    }
+    if (others.length)
+      html += '<div class="wa-cards">' + others.map(cardHtml).join("") + "</div>";
+    return html;
   }
   function resultHtml(d, forMode) {
     var disclaimer = String((d && d.disclaimer) || "").trim() ||
@@ -192,7 +250,7 @@
         '<button type="button" class="wa-rate-btn" data-wa-rating="-1" aria-label="' + esc(t("مش مفيد", "Not helpful")) + '">👎</button>' +
         '<span class="wa-rate-note" role="status"></span></div>' : "";
     return '<div class="wa-answer" dir="auto">' + linkify(String((d && d.answer) || "").trim()) + "</div>" +
-      cardsHtml(d && d.cards) +
+      cardsHtml(d && d.cards, forMode) +
       (disclaimer ? '<p class="wa-note" dir="auto">' + esc(disclaimer) + "</p>" : "") +
       '<div class="wa-meta">' + (d && d.cached ? '<span class="wa-tag">' + esc(t("رد محفوظ", "Cached answer")) + "</span>" : "") +
       (d && d.model ? '<span dir="ltr">' + esc(d.model) + "</span>" : "") + "</div>" +
