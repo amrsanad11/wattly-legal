@@ -6,8 +6,9 @@
    non-streaming — no fake server streaming; Stop aborts the request,
    during reveal it completes the text), source chips + sources drawer
    from backend cards only, copy/rate/regenerate, exactly 2 follow-ups,
-   quick/detailed toggle (backend contract has NO detail field —
-   instruction suffix inside the 1000-char limit, composer cap 960),
+   quick/detailed toggle (detail/private/regenerate sent as real
+   backend fields, contract 080b29d; sources/followups from the
+   response),
    private toggle, empty-state suggestions. No voice/image-gen/
    connectors. Guest-safe: no token on the website and no user identity,
    so history is kept in memory for this page session only (never
@@ -21,7 +22,7 @@
    Product cards render ONLY from backend cards[] (real DB products). */
 (function () {
   var API = "https://api.wattlyapp.store/api/v1";
-  var MAX = 960;
+  var MAX = 1000;
   var root = document.getElementById("wattly-assistant");
   if (!root) return;
   var lang = function () { return document.documentElement.lang === "en" ? "en" : "ar"; };
@@ -64,10 +65,6 @@
     diagnose: ["بيحلّل المشكلة وبيدوّر على فنيين وخدمات…", "Analyzing the problem and searching pros/services…"],
     summarize: ["بيقرأ المحتوى وبيلخّصه…", "Reading the content and summarizing…"],
     write_post: ["بيكتب مسودة المنشور…", "Drafting your post…"]
-  };
-  var DETAIL_SUFFIX = {
-    quick: ["\n(رد مختصر في نقاط قصيرة)", "\n(Answer briefly, in short points)"],
-    detailed: ["\n(رد مفصّل بخطوات واضحة)", "\n(Answer in detail, with clear steps)"]
   };
   var FOLLOWUP_FALLBACK = {
     suggest: [["في بدائل أرخص؟", "Any cheaper alternatives?"], ["قارنلي بين الاختيارات دي", "Compare these options for me"]],
@@ -300,7 +297,7 @@
                       : t("احجز / كلّم الفني", "Book / contact pro")) + "</button>" : "";
     var inner = (img ? '<img src="' + esc(img) + '" alt="' + esc(c.title) + '" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">'
                      : '<span class="wa-card-ic" aria-hidden="true">✦</span>') +
-      '<span class="wa-card-main"><b dir="auto">' + esc(c.title) + "</b>" +
+      '<span class="wa-card-main"><b dir="auto">[' + c.n + '] ' + esc(c.title) + "</b>" +
       (c.subtitle ? '<span class="wa-card-sub" dir="auto">' + esc(c.subtitle) + "</span>" : "") +
       '<span class="wa-card-meta"><span class="wa-tag">' +
       esc(isProduct ? t("منتج من واتلي", "Wattly product") : c.type) + "</span>" +
@@ -350,7 +347,8 @@
   }
   function followups(d, forMode) {
     var out = [];
-    (Array.isArray(d && d.suggestions) ? d.suggestions : []).forEach(function (s) {
+    (Array.isArray(d && d.followups) ? d.followups
+      : (Array.isArray(d && d.suggestions) ? d.suggestions : [])).forEach(function (s) {
       var q = String(s || "").trim().slice(0, MAX);
       if (q && out.indexOf(q) < 0 && out.length < 2) out.push(q);
     });
@@ -360,13 +358,27 @@
     });
     return out.slice(0, 2);
   }
-  function sourcesHtml(cards) {
-    var list = validCards(cards);
+  function sourceList(d) {
+    /* Prefer backend sources[] ([n] chips, card order); hrefs still
+       canonicalised from type+id. Fall back to cards. */
+    var list = [];
+    (Array.isArray(d && d.sources) ? d.sources : []).forEach(function (raw) {
+      if (list.length >= 12) return;
+      var c = validCard({ type: raw && raw.type, id: raw && raw.id,
+        title: raw && raw.title, price: raw && raw.price,
+        url: raw && raw.url, username: raw && raw.username });
+      if (c) { c.n = Number(raw.n) || list.length + 1; list.push(c); }
+    });
+    if (list.length) return list;
+    return validCards(d && d.cards).map(function (c, i) { c.n = i + 1; return c; });
+  }
+  function sourcesHtml(d) {
+    var list = sourceList(d);
     if (!list.length) return "";
     var chips = list.slice(0, 6).map(function (c) {
       var href = cardHref(c);
       var kl = KIND_LABEL[c.type] || [c.type, c.type];
-      var label = t(kl[0], kl[1]) + " · " + (c.title.length > 42 ? c.title.slice(0, 42) + "…" : c.title);
+      var label = "[" + c.n + "] " + t(kl[0], kl[1]) + " · " + (c.title.length > 42 ? c.title.slice(0, 42) + "…" : c.title);
       return href ? '<a class="wa-src-chip" href="' + esc(href) + '" dir="auto">' + esc(label) + "</a>"
                   : '<span class="wa-src-chip" dir="auto">' + esc(label) + "</span>";
     }).join("");
@@ -375,8 +387,8 @@
       '<button type="button" class="wa-src-all" data-wa-sources>' +
       esc(t("كل المصادر", "All sources")) + " (" + list.length + ")</button></div>";
   }
-  function sourcesDrawer(cards) {
-    var list = validCards(cards);
+  function sourcesDrawer(d) {
+    var list = sourceList(d);
     var old = root.querySelector(".wa-src-modal"); if (old) old.remove();
     var rows = list.map(function (c) {
       var href = cardHref(c), img = safeImg(c.image_url || "");
@@ -419,7 +431,7 @@
         '<button type="button" class="wa-rate-btn" data-wa-rating="-1" aria-label="' + esc(t("مش مفيد", "Not helpful")) + '">👎</button>' +
         '<span class="wa-rate-note" role="status"></span></span>' : "";
     var fups = followups(d, forMode);
-    return sourcesHtml(d && d.cards) +
+    return sourcesHtml(d) +
       '<div class="wa-answer" dir="auto">' + linkify(String((d && d.answer) || "").trim()) + "</div>" +
       cardsHtml(d && d.cards, forMode) +
       (disclaimer ? '<p class="wa-note" dir="auto">' + esc(disclaimer) + "</p>" : "") +
@@ -464,7 +476,7 @@
       }).catch(function () { /* manual copy */ });
     };
     var src = box.querySelector("[data-wa-sources]");
-    if (src) src.onclick = function () { sourcesDrawer(d && d.cards); };
+    if (src) src.onclick = function () { sourcesDrawer(d); };
     var regen = box.querySelector("[data-wa-regen]");
     if (regen) regen.onclick = function () { if (!busy) runAsk(turnEl, turnData, true); };
     box.querySelectorAll("[data-wa-followup]").forEach(function (b) {
@@ -547,11 +559,11 @@
     }, 1000);
     var cancelBtn = box.querySelector("[data-wa-cancel]");
     if (cancelBtn) cancelBtn.onclick = function () { if (ctrl) ctrl.abort(); };
-    var suffix = DETAIL_SUFFIX[detail] || DETAIL_SUFFIX.quick;
-    var body = { mode: turnData.mode,
-      message: (turnData.q + t(suffix[0], suffix[1])).slice(0, 1000),
-      language: lang(), surface: "website" };
-    if (sessionId) body.session_id = sessionId;
+    var body = { mode: turnData.mode, message: turnData.q.slice(0, 1000),
+      language: lang(), surface: "website", detail: detail };
+    if (privateMode) body.private = true;
+    if (isRegen) body.regenerate = true;
+    if (sessionId && !privateMode) body.session_id = sessionId;
     fetch(API + "/assistant/ask", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Accept": "application/json" },
@@ -565,7 +577,7 @@
       });
     }).then(function (d) {
       clearInterval(tick);
-      if (d && d.session_id) sessionId = d.session_id;
+      if (d && d.session_id && !privateMode) sessionId = d.session_id;
       /* Progressive reveal of the arrived answer (not server streaming). */
       var answer = String((d && d.answer) || "").trim();
       box.innerHTML = '<div class="wa-answer" dir="auto"></div>' +
@@ -589,7 +601,8 @@
     }).then(function (d) {
       box.innerHTML = resultHtml(d, turnData.mode);
       wireResult(box, d, turnData, turnEl);
-      turnData.d = { answer: d.answer, cards: d.cards, answer_id: d.answer_id,
+      turnData.d = { answer: d.answer, cards: d.cards, sources: d.sources,
+        followups: d.followups, answer_id: d.answer_id,
         disclaimer: d.disclaimer, handoff: d.handoff, suggestions: d.suggestions,
         cached: d.cached, model: d.model };
       if (!privateMode) {
