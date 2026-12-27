@@ -215,14 +215,26 @@
 
   function safeHref(card) {
     var u = typeof card.url === "string" ? card.url.trim() : "";
-    if (/^\/(community|post|auction|tender|service|product|deal|review|profile|group)\/[\w\-/?=&%#]*$/.test(u)) return u;
+    /* Legacy/dead share paths -> canonical live routes. A product
+       opens the STORE page, never the community post detail. */
+    var rewrite = function (path) {
+      var m = String(path || "").match(/^\/(?:community\/)?product\/(\d+)\/?$/);
+      if (m) return "/community/store/product/" + m[1];
+      m = String(path || "").match(/^\/(?:community\/)?service\/(\d+)\/?$/);
+      if (m) return "/community/service/" + m[1];
+      return "";
+    };
+    if (/^\/(community|post|auction|tender|service|product|deal|review|profile|group)\/[\w\-/?=&%#]*$/.test(u))
+      return rewrite(u.split(/[?#]/)[0]) || u;
     try {
       var p = new URL(u);
       if (p.protocol === "https:" && (p.hostname === "wattlyapp.store" || p.hostname.endsWith(".wattlyapp.store")) && !p.username)
-        return p.href;
+        return rewrite(p.pathname) || p.href;
     } catch (e) { /* fall through */ }
     var k = String(card.type || "").toLowerCase();
-    if (card.id != null && ["post", "auction", "tender", "service", "product", "deal", "review"].indexOf(k) >= 0)
+    if (card.id != null && k === "product")
+      return "/community/store/product/" + encodeURIComponent(card.id);
+    if (card.id != null && ["post", "auction", "tender", "service", "deal", "review"].indexOf(k) >= 0)
       return "/community/" + k + "/" + encodeURIComponent(card.id);
     return "";
   }
@@ -274,26 +286,84 @@
   }
   function cardHref(c) {
     /* Canonical link from type+id only; card.url ignored for products
-       (and every routable kind) so no fake/external product link renders. */
-    if (["post", "auction", "tender", "service", "product", "deal", "review"].indexOf(c.type) >= 0)
+       (and every routable kind) so no fake/external product link
+       renders. Product = STORE page (/community/store/product/<id>),
+       never the /community/product/<id> post detail. */
+    if (c.type === "product") return "/community/store/product/" + c.id;
+    if (["post", "auction", "tender", "service", "deal", "review"].indexOf(c.type) >= 0)
       return "/community/" + c.type + "/" + c.id;
     if ((c.type === "technician" || c.type === "provider") && c.username)
       return "/community/profile/" + encodeURIComponent(c.username);
     if (c.type === "technician" || c.type === "provider") return safeHref(c);
     return "";
   }
-  function cardHtml(c) {
+  var LEVEL_LABEL = { economic: ["اقتصادي", "Economic"],
+    standard: ["قياسي", "Standard"], premium: ["مميز", "Premium"] };
+  var STAGE_LABEL = { foundation: ["تأسيس", "Foundation"],
+    installation: ["تركيب", "Installation"], finishing: ["تشطيب", "Finishing"],
+    lighting: ["إضاءة", "Lighting"], protection: ["حماية", "Protection"],
+    smart_home: ["بيت ذكي", "Smart home"] };
+  function productCardHtml(c) {
+    /* Store product card, same look as community store.js: image,
+       level + discount badges, brand+stage, 2-line name,
+       description, teal category, old/current price, cart circle.
+       Whole card opens /community/store/product/<id>. The website
+       is guest (no token), so wishlist/cart actions themselves
+       live on that product page — no fake buttons here. Only
+       backend-sent fields render; missing ones stay hidden. */
     var href = cardHref(c), img = safeImg(c.image_url || "");
-    var isProduct = c.type === "product";
-    var action = ((isProduct || c.type === "service" || c.type === "technician" ||
+    var ar = lang() === "ar";
+    var name = (ar ? (c.name_arabic || c.name) : (c.name || c.name_arabic)) || c.title;
+    var desc = (ar ? (c.description_arabic || c.description)
+                   : (c.description || c.description_arabic)) || c.subtitle || "";
+    var brand = (ar ? (c.brand_arabic || c.brand) : (c.brand || c.brand_arabic)) || "";
+    var cat = c.category ? ((ar ? (c.category.name_arabic || c.category.name)
+                                 : (c.category.name || c.category.name_arabic)) || "") : "";
+    var lvl = LEVEL_LABEL[c.product_level], stage = STAGE_LABEL[c.installation_stage];
+    var old = Number(c.compare_at_price);
+    var disc = old > c.price ? Math.round((1 - c.price / old) * 100) : 0;
+    var out = c.in_stock === false ||
+      (c.stock_quantity != null && Number(c.stock_quantity) <= 0);
+    return '<a class="wa-store-card" href="' + esc(href) +
+      '" data-product-id="' + c.id + '">' +
+      '<span class="wa-store-media">' +
+      (img ? '<img src="' + esc(img) + '" alt="' + esc(name) +
+             '" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">'
+           : '<span class="wa-store-noimg" aria-hidden="true">✦</span>') +
+      (lvl ? '<span class="wa-store-level lvl-' + esc(c.product_level) + '">' +
+             esc(t(lvl[0], lvl[1])) + "</span>" : "") +
+      (disc ? '<span class="wa-store-disc">-' + disc + "%</span>" : "") +
+      (out ? '<span class="wa-store-out">' +
+             esc(t("خلص من المخزون", "Out of stock")) + "</span>" : "") +
+      "</span>" +
+      '<span class="wa-store-body">' +
+      '<span class="wa-store-brandrow">' +
+      (brand ? '<span class="wa-store-brand" dir="auto">' + esc(brand) + "</span>" : "") +
+      (stage ? '<span class="wa-store-stage">' + esc(t(stage[0], stage[1])) + "</span>" : "") +
+      "</span>" +
+      '<b class="wa-store-name" dir="auto">' + esc(name) + "</b>" +
+      (desc ? '<span class="wa-store-desc" dir="auto">' + esc(desc) + "</span>" : "") +
+      (cat ? '<span class="wa-store-cat" dir="auto">' + esc(cat) + "</span>" : "") +
+      '<span class="wa-store-foot"><span class="wa-store-prices">' +
+      (disc ? '<span class="wa-old-price">' + fmtPrice(old) + "</span>" : "") +
+      '<span class="wa-price">' + fmtPrice(c.price) + "</span></span>" +
+      '<span class="wa-cart-circle' + (out ? " out" : "") + '" aria-hidden="true">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M3 3h2l2.4 12.4a1.5 1.5 0 0 0 1.5 1.1h7.9a1.5 1.5 0 0 0 1.5-1.2L20 7H6"/></svg>' +
+      "</span></span></span></a>";
+  }
+  function cardHtml(c) {
+    if (c.type === "product") return productCardHtml(c);
+    var href = cardHref(c), img = safeImg(c.image_url || "");
+    var isProduct = false;
+    var action = ((c.type === "service" || c.type === "technician" ||
                    c.type === "provider") && href)
       ? '<button type="button" class="wa-card-btn" data-wa-action data-kind="' + esc(c.type) +
         '" data-href="' + esc(href) + '" data-title="' + esc(c.title) + '">' +
-        esc(isProduct ? t("ضيف للسلة / اطلب", "Add to cart / order")
-                      : t("احجز / كلّم الفني", "Book / contact pro")) + "</button>" : "";
+        esc(t("احجز / كلّم الفني", "Book / contact pro")) + "</button>" : "";
     var inner = (img ? '<img src="' + esc(img) + '" alt="' + esc(c.title) + '" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">'
                      : '<span class="wa-card-ic" aria-hidden="true">✦</span>') +
-      '<span class="wa-card-main"><b dir="auto">[' + c.n + '] ' + esc(c.title) + "</b>" +
+      '<span class="wa-card-main"><b dir="auto">' +
+      (c.n ? "[" + c.n + "] " : "") + esc(c.title) + "</b>" +
       (c.subtitle ? '<span class="wa-card-sub" dir="auto">' + esc(c.subtitle) + "</span>" : "") +
       '<span class="wa-card-meta"><span class="wa-tag">' +
       esc(isProduct ? t("منتج من واتلي", "Wattly product") : c.type) + "</span>" +
@@ -321,7 +391,7 @@
         esc(t("منتجات من كتالوج واتلي", "Products from the Wattly catalog")) + "</b><span>" +
         esc(t("الاسم والصورة والسعر من واتلي — راجع صفحة المنتج قبل الطلب.",
               "Name, image and price come from Wattly — check the product page before ordering.")) +
-        '</span></div><div class="wa-cards">' + products.map(cardHtml).join("") + "</div></div>";
+        '</span></div><div class="wa-store-grid">' + products.map(cardHtml).join("") + "</div></div>";
     }
     if (others.length)
       html += '<div class="wa-cards">' + others.map(cardHtml).join("") + "</div>";
