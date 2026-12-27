@@ -1,5 +1,5 @@
 "use strict";
-/* Wattly Assistant (Qwen) on the main website — Grok-style restyle
+/* Meso / ميسو (assistant, Qwen) on the main website — Grok-style restyle
    2026-12-27 (suitable parts only): centered column, history/new chat,
    user bubble / assistant plain text, tool status line by mode,
    progressive reveal on arrival with Stop (backend POST is
@@ -42,8 +42,8 @@
     ["summarize", "لخّص", "Summarize",
       "الصق النص اللي عايز تلخّصه هنا…", "Paste the text to summarize here…"],
     ["write_post", "ساعدني أكتب منشور", "Help me write a post",
-      "قول عايز تنشر إيه والمساعد هيكتبلك مسودة تراجعها بنفسك.",
-      "Say what you want to post — the assistant drafts it for your review."]
+      "قول عايز تنشر إيه وميسو هيكتبلك مسودة تراجعها بنفسك.",
+      "Say what you want to post — Meso drafts it for your review."]
   ];
   var SUGGESTIONS = {
     suggest: [["عايز لمبة ليد موفرة لصالة كبيرة", "I need an energy-saving LED for a large living room"],
@@ -91,7 +91,7 @@
     '<p class="wa-hint" data-wa-drawer-hint></p><div data-wa-history-list></div>' +
     '<button type="button" class="wa-btn ghost" data-wa-history-clear></button></aside>' +
     '<div class="wa-health" role="status"></div>' +
-    '<div class="wa-empty"><span class="wa-ic" aria-hidden="true">✦</span>' +
+    '<div class="wa-empty"><span class="wa-ic"><img src="assets/meso-icon-transparent.png" alt="Meso"></span>' +
     '<h2 data-wa-i18n></h2><p data-wa-sub></p><div class="wa-empty-cards"></div></div>' +
     '<div class="wa-thread" aria-live="polite"></div>' +
     '<div class="wa-composer-wrap"><div class="wa-modes" role="tablist"></div>' +
@@ -99,7 +99,7 @@
     '<textarea id="wa-input" rows="1" maxlength="' + MAX + '" dir="auto"></textarea>' +
     '<div class="wa-composer-row"><span class="wa-privacy"></span>' +
     '<span class="wa-count" dir="ltr">0 / ' + MAX + '</span>' +
-    '<button class="wa-send" type="submit" aria-label="Ask">✦</button></div></form></div>';
+    '<button class="wa-send" type="submit" aria-label="Ask Meso">✦</button></div></form></div>';
 
   var els = {
     title: root.querySelector("[data-wa-i18n]"), sub: root.querySelector("[data-wa-sub]"),
@@ -128,7 +128,7 @@
   });
 
   function renderStatic() {
-    els.title.textContent = t("أهلًا بيك في مساعد واتلي", "Welcome to Wattly Assistant");
+    els.title.textContent = t("أهلًا بيك مع ميسو", "Welcome to Meso");
     els.sub.textContent = t(
       "بيقترح منتجات وفنيين من واتلي، يشخّص مشاكل البيت، يلخّص، ويساعدك تكتب منشور.",
       "Suggests Wattly products and pros, diagnoses home problems, summarizes, and helps you write posts.");
@@ -452,20 +452,20 @@
   }
   function errorHtml(status, detail) {
     var msg = status === 401
-      ? t("مساعد واتلي للمستخدمين المسجلين — سجّل دخولك بجوجل من المجتمع وكمل من هناك، أو حمّل التطبيق.",
-          "The Wattly assistant is for signed-in users — log in with Google in the community and continue there, or get the app.")
+      ? t("ميسو للمستخدمين المسجلين — سجّل دخولك بجوجل من المجتمع وكمل من هناك، أو حمّل التطبيق.",
+          "Meso is for signed-in users — log in with Google in the community and continue there, or get the app.")
       : status === 429 ? t("وصلت لحد الأسئلة المسموح دلوقتي — استنى شوية وحاول تاني.",
           "You've hit the question limit for now — wait a bit and try again.")
       : (status === 503 || status === 502)
-        ? t("المساعد مضغوط أو مش جاهز دلوقتي (النموذج بيجهّز/في ضغط عليه) — استنى شوية وحاول تاني، سؤالك محفوظ في الصندوق.",
-            "The assistant is overloaded or not ready right now (model warming up / under load) — wait a bit and retry; your question stays in the box.")
+        ? t("ميسو مضغوط أو مش جاهز دلوقتي (النموذج بيجهّز/في ضغط عليه) — استنى شوية وحاول تاني، سؤالك محفوظ في الصندوق.",
+            "Meso is overloaded or not ready right now (model warming up / under load) — wait a bit and retry; your question stays in the box.")
       : status === 422 ? t("السؤال محتاج يتظبط: اكتب رسالة أوضح وأقصر وحاول تاني.",
           "That question needs adjusting: write a clearer, shorter message and retry.")
       : (detail || t("حصلت مشكلة — حاول تاني.", "Something went wrong — please retry."));
     return '<div class="wa-error" role="alert"><b>' + esc(t("معرفناش نكمل", "We couldn't finish")) +
       '</b><p dir="auto">' + esc(msg) + "</p>" +
       (status === 401 ? '<a class="wa-btn" href="/community/assistant">' +
-        esc(t("افتح المساعد في المجتمع", "Open the assistant in the community")) + "</a>" : "") + "</div>";
+        esc(t("افتح ميسو في المجتمع", "Open Meso in the community")) + "</a>" : "") + "</div>";
   }
   function wireResult(box, d, turnData, turnEl) {
     var copy = box.querySelector("[data-wa-copy]");
@@ -651,12 +651,12 @@
       if (!h) throw new Error("no health");
       if (h.degraded || h.overloaded || h.status === "degraded" || h.status === "overloaded")
         els.health.innerHTML = '<p class="wa-error" role="status">' + esc(t(
-          "المساعد شغال بوضع مخفّض دلوقتي بسبب الضغط — الردود ممكن تكون أبطأ أو أبسط من المعتاد. لو طولت، حاول بعد شوية.",
-          "The assistant is running in a reduced mode under load — answers may be slower or simpler than usual. If it takes too long, try again shortly.")) + "</p>";
+          "ميسو شغال بوضع مخفّض دلوقتي بسبب الضغط — الردود ممكن تكون أبطأ أو أبسط من المعتاد. لو طولت، حاول بعد شوية.",
+          "Meso is running in a reduced mode under load — answers may be slower or simpler than usual. If it takes too long, try again shortly.")) + "</p>";
       else if (h.enabled === false)
         els.health.innerHTML = '<p class="wa-error" role="status">' + esc(t(
-          "المساعد متوقف حاليًا من الإدارة — جرّب بعدين.",
-          "The assistant is currently switched off by admin — try later.")) + "</p>";
+          "ميسو متوقف حاليًا من الإدارة — جرّب بعدين.",
+          "Meso is currently switched off by admin — try later.")) + "</p>";
       else if (h.model_ready === false)
         els.health.innerHTML = '<p class="wa-hint" role="status">' + esc(t(
           "النموذج لسه بيجهّز — أول رد ممكن يطوّل.",
@@ -664,8 +664,8 @@
     })
     .catch(function () {
       els.health.innerHTML = '<p class="wa-hint" role="status">' + esc(t(
-        "مش قادرين نتأكد من حالة المساعد دلوقتي — تقدر تجرب تسأل عادي.",
-        "We can't confirm the assistant's status right now — you can still try asking.")) + "</p>";
+        "مش قادرين نتأكد من حالة ميسو دلوقتي — تقدر تجرب تسأل عادي.",
+        "We can't confirm Meso's status right now — you can still try asking.")) + "</p>";
     });
 
   renderStatic(); syncCount(); syncEmpty();
