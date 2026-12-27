@@ -1,11 +1,13 @@
 "use strict";
-/* Meso / ميسو (assistant, Qwen) on the main website — Grok-style restyle
+/* Meso / ميسو on the main website — Grok-style restyle
    2026-12-27 (suitable parts only): centered column, history/new chat,
    user bubble / assistant plain text, tool status line by mode,
    progressive reveal on arrival with Stop (backend POST is
    non-streaming — no fake server streaming; Stop aborts the request,
    during reveal it completes the text), source chips + sources drawer
-   from backend cards only, copy/rate/regenerate, exactly 2 follow-ups,
+   from backend sources only, copy/rate/regenerate, backend follow-ups
+   only (short-reply rule: greeting = just the answer, no sources/
+   cards/support card; internal backend fields never shown),
    quick/detailed toggle (detail/private/regenerate sent as real
    backend fields, contract 080b29d; sources/followups from the
    response),
@@ -65,12 +67,6 @@
     diagnose: ["بيحلّل المشكلة وبيدوّر على فنيين وخدمات…", "Analyzing the problem and searching pros/services…"],
     summarize: ["بيقرأ المحتوى وبيلخّصه…", "Reading the content and summarizing…"],
     write_post: ["بيكتب مسودة المنشور…", "Drafting your post…"]
-  };
-  var FOLLOWUP_FALLBACK = {
-    suggest: [["في بدائل أرخص؟", "Any cheaper alternatives?"], ["قارنلي بين الاختيارات دي", "Compare these options for me"]],
-    diagnose: [["إيه أول حاجة أجرّبها بنفسي؟", "What's the first thing I can try myself?"], ["محتاج فني ولا أقدر أصلّحها؟", "Do I need a pro or can I fix it?"]],
-    summarize: [["لخّصها في سطرين", "Sum it up in two lines"], ["إيه أهم نقطة أخد بالي منها؟", "What's the key point to watch?"]],
-    write_post: [["خلّي المسودة أقصر", "Make the draft shorter"], ["زوّد تفاصيل عن السعر والمكان", "Add price and location details"]]
   };
   var KIND_LABEL = { product: ["منتج", "Product"], service: ["خدمة", "Service"],
     technician: ["فني", "Pro"], provider: ["مقدّم خدمة", "Provider"], post: ["منشور", "Post"],
@@ -326,24 +322,10 @@
         esc(t("الاسم والصورة والسعر من واتلي — راجع صفحة المنتج قبل الطلب.",
               "Name, image and price come from Wattly — check the product page before ordering.")) +
         '</span></div><div class="wa-cards">' + products.map(cardHtml).join("") + "</div></div>";
-    } else if (forMode === "suggest") {
-      html += '<p class="wa-no-products" role="status">' + esc(t(
-        "ملقيناش منتجات مؤكدة من كتالوج واتلي مطابقة لطلبك في الرد ده — جرّب توصف المنتج بكلمات تانية أو دوّر في المجتمع.",
-        "No confirmed Wattly catalog products matched this answer — try describing the product differently or search the community.")) + "</p>";
     }
     if (others.length)
       html += '<div class="wa-cards">' + others.map(cardHtml).join("") + "</div>";
     return html;
-  }
-  function validCards(cards) {
-    var seen = {}, list = [];
-    (Array.isArray(cards) ? cards : []).forEach(function (raw) {
-      if (list.length >= 12) return;
-      var c = validCard(raw); if (!c) return;
-      var key = c.type + ":" + c.id; if (seen[key]) return;
-      seen[key] = 1; list.push(c);
-    });
-    return list;
   }
   function followups(d, forMode) {
     var out = [];
@@ -352,15 +334,12 @@
       var q = String(s || "").trim().slice(0, MAX);
       if (q && out.indexOf(q) < 0 && out.length < 2) out.push(q);
     });
-    (FOLLOWUP_FALLBACK[forMode] || FOLLOWUP_FALLBACK.suggest).forEach(function (pair) {
-      var q = t(pair[0], pair[1]);
-      if (out.length < 2 && out.indexOf(q) < 0) out.push(q);
-    });
+    /* Backend follow-ups only — none returned (e.g. greeting) = none shown. */
     return out.slice(0, 2);
   }
   function sourceList(d) {
-    /* Prefer backend sources[] ([n] chips, card order); hrefs still
-       canonicalised from type+id. Fall back to cards. */
+    /* Backend sources[] only ([n] chips, card order); hrefs still
+       canonicalised from type+id. Empty/absent = no sources UI. */
     var list = [];
     (Array.isArray(d && d.sources) ? d.sources : []).forEach(function (raw) {
       if (list.length >= 12) return;
@@ -369,8 +348,7 @@
         url: raw && raw.url, username: raw && raw.username });
       if (c) { c.n = Number(raw.n) || list.length + 1; list.push(c); }
     });
-    if (list.length) return list;
-    return validCards(d && d.cards).map(function (c, i) { c.n = i + 1; return c; });
+    return list;
   }
   function sourcesHtml(d) {
     var list = sourceList(d);
@@ -420,7 +398,8 @@
       (forMode === "diagnose" ? t(
         "التشخيص ده إرشادي ومش بديل عن فني متخصص — لو في خطر (كهرباء/غاز/تسريب كبير) اقفل المصدر وكلم فني فورًا.",
         "This diagnosis is guidance, not a substitute for a qualified pro — if there's danger (electricity/gas/major leak), shut the source and call a pro now.") : "");
-    var handoff = d && d.handoff
+    var handoff = d && (d.handoff === true ||
+        (d.handoff && typeof d.handoff === "object" && d.handoff.available === true))
       ? '<div class="wa-handoff"><b>' + esc(t("محتاج مساعدة بشرية؟", "Need a human?")) + "</b><p>" +
         esc(t("تقدر تكلّم دعم واتلي بنفسك من المجتمع — رسالة الدعم بـ ١ كوين لكل رسالة. مش هنبعت حاجة لوحدنا، إنت اللي هتكتب وتبعت.",
               "You can talk to Wattly support yourself from the community — support messages cost 1 coin each. We won't send anything for you; you write and send it.")) +
@@ -435,8 +414,6 @@
       '<div class="wa-answer" dir="auto">' + linkify(String((d && d.answer) || "").trim()) + "</div>" +
       cardsHtml(d && d.cards, forMode) +
       (disclaimer ? '<p class="wa-note" dir="auto">' + esc(disclaimer) + "</p>" : "") +
-      '<div class="wa-meta">' + (d && d.cached ? '<span class="wa-tag">' + esc(t("رد محفوظ", "Cached answer")) + "</span>" : "") +
-      (d && d.model ? '<span dir="ltr">' + esc(d.model) + "</span>" : "") + "</div>" +
       handoff +
       '<div class="wa-actrow"><button type="button" class="wa-act" data-wa-copy>' +
       esc(forMode === "write_post" ? t("انسخ المسودة", "Copy draft") : t("نسخ", "Copy")) + "</button>" +
@@ -445,10 +422,12 @@
       (forMode === "write_post"
         ? '<p class="wa-hint">' + esc(t("مش هيتنشر حاجة لوحدها — انسخ المسودة وراجعها وانشرها بنفسك من المجتمع.",
             "Nothing is published automatically — copy the draft, review it, and post it yourself from the community.")) + "</p>" : "") +
-      '<div class="wa-followups"><span class="wa-sources-label">' + esc(t("كمّل بسؤال", "Follow up")) + "</span>" +
-      fups.map(function (q) {
-        return '<button type="button" class="wa-followup" data-wa-followup="' + esc(q) + '" dir="auto">' + esc(q) + "</button>";
-      }).join("") + "</div>";
+      (fups.length
+        ? '<div class="wa-followups"><span class="wa-sources-label">' + esc(t("كمّل بسؤال", "Follow up")) + "</span>" +
+          fups.map(function (q) {
+            return '<button type="button" class="wa-followup" data-wa-followup="' + esc(q) + '" dir="auto">' + esc(q) + "</button>";
+          }).join("") + "</div>"
+        : "");
   }
   function errorHtml(status, detail) {
     var msg = status === 401
@@ -457,8 +436,8 @@
       : status === 429 ? t("وصلت لحد الأسئلة المسموح دلوقتي — استنى شوية وحاول تاني.",
           "You've hit the question limit for now — wait a bit and try again.")
       : (status === 503 || status === 502)
-        ? t("ميسو مضغوط أو مش جاهز دلوقتي (النموذج بيجهّز/في ضغط عليه) — استنى شوية وحاول تاني، سؤالك محفوظ في الصندوق.",
-            "Meso is overloaded or not ready right now (model warming up / under load) — wait a bit and retry; your question stays in the box.")
+        ? t("ميسو مضغوط أو مش جاهز دلوقتي — استنى شوية وحاول تاني، سؤالك محفوظ في الصندوق.",
+            "Meso is busy or not ready right now — wait a bit and retry; your question stays in the box.")
       : status === 422 ? t("السؤال محتاج يتظبط: اكتب رسالة أوضح وأقصر وحاول تاني.",
           "That question needs adjusting: write a clearer, shorter message and retry.")
       : (detail || t("حصلت مشكلة — حاول تاني.", "Something went wrong — please retry."));
@@ -603,8 +582,7 @@
       wireResult(box, d, turnData, turnEl);
       turnData.d = { answer: d.answer, cards: d.cards, sources: d.sources,
         followups: d.followups, answer_id: d.answer_id,
-        disclaimer: d.disclaimer, handoff: d.handoff, suggestions: d.suggestions,
-        cached: d.cached, model: d.model };
+        disclaimer: d.disclaimer, handoff: d.handoff, suggestions: d.suggestions };
       if (!privateMode) {
         var chat = chats.filter(function (c) { return c.id === currentId; })[0];
         if (!chat) {
