@@ -463,7 +463,7 @@
     wrap.querySelector("[data-wa-src-close]").onclick = function () { wrap.remove(); };
     wrap.querySelector(".wa-backdrop").onclick = function () { wrap.remove(); };
   }
-  function resultHtml(d, forMode) {
+  function resultHtml(d, forMode, showFollowups) {
     var disclaimer = String((d && d.disclaimer) || "").trim() ||
       (forMode === "diagnose" ? t(
         "التشخيص ده إرشادي ومش بديل عن فني متخصص — لو في خطر (كهرباء/غاز/تسريب كبير) اقفل المصدر وكلم فني فورًا.",
@@ -479,7 +479,9 @@
       ? '<span class="wa-rate"><button type="button" class="wa-rate-btn" data-wa-rating="1" aria-label="' + esc(t("مفيد", "Helpful")) + '">👍</button>' +
         '<button type="button" class="wa-rate-btn" data-wa-rating="-1" aria-label="' + esc(t("مش مفيد", "Not helpful")) + '">👎</button>' +
         '<span class="wa-rate-note" role="status"></span></span>' : "";
-    var fups = followups(d, forMode);
+    /* Follow-ups on the LATEST assistant reply only — never under
+       every reply in the thread (2026-12-28). */
+    var fups = showFollowups === false ? [] : followups(d, forMode);
     return sourcesHtml(d) +
       '<div class="wa-answer" dir="auto">' + linkify(String((d && d.answer) || "").trim()) + "</div>" +
       cardsHtml(d && d.cards, forMode) +
@@ -566,13 +568,23 @@
       };
     });
   }
-  function renderTurn(turnData) {
+  /* Follow-ups belong to the latest reply only: sending another
+     message removes every previous "Follow up" block at once,
+     history renders them on the last turn only, and regenerating
+     an older reply never brings its follow-ups back while a
+     newer reply exists. */
+  function stripFollowups(exceptTurn) {
+    els.thread.querySelectorAll(".wa-followups").forEach(function (el) {
+      if (!exceptTurn || !exceptTurn.contains(el)) el.remove();
+    });
+  }
+  function renderTurn(turnData, isLatest) {
     var turn = document.createElement("div"); turn.className = "wa-turn";
     turn.innerHTML = '<div class="wa-user" dir="auto"></div><div class="wa-reply"></div>';
     turn.querySelector(".wa-user").textContent = turnData.q;
     var box = turn.querySelector(".wa-reply");
     if (turnData.d) {
-      box.innerHTML = resultHtml(turnData.d, turnData.mode);
+      box.innerHTML = resultHtml(turnData.d, turnData.mode, isLatest);
       wireResult(box, turnData.d, turnData, turn);
     }
     els.thread.appendChild(turn); syncEmpty();
@@ -581,7 +593,7 @@
   function openChat(id) {
     var c = chats.filter(function (x) { return x.id === id; })[0]; if (!c) return;
     currentId = c.id; sessionId = c.session_id || ""; els.thread.innerHTML = "";
-    c.turns.forEach(renderTurn);
+    c.turns.forEach(function (td, i) { renderTurn(td, i === c.turns.length - 1); });
     syncEmpty();
   }
   function runAsk(turnEl, turnData, isRegen) {
@@ -648,7 +660,7 @@
         if (!answer) finish();
       });
     }).then(function (d) {
-      box.innerHTML = resultHtml(d, turnData.mode);
+      box.innerHTML = resultHtml(d, turnData.mode, turnEl === els.thread.lastElementChild);
       wireResult(box, d, turnData, turnEl);
       turnData.d = { answer: d.answer, cards: d.cards, sources: d.sources,
         followups: d.followups, answer_id: d.answer_id,
@@ -677,6 +689,7 @@
           "Cannot reach the server — check your connection and retry."));
       }
     }).then(function () {
+      stripFollowups(els.thread.lastElementChild);
       busy = false; els.send.disabled = false; els.input.focus();
     });
   }
@@ -684,8 +697,9 @@
     if (busy) return;
     var message = els.input.value.trim();
     if (!message) { els.input.focus(); return; }
+    stripFollowups(null); /* previous replies lose their follow-ups now */
     var turnData = { mode: mode, q: message, d: null };
-    var turn = renderTurn(turnData);
+    var turn = renderTurn(turnData, true);
     els.input.value = ""; syncCount();
     turn.scrollIntoView({ behavior: "smooth", block: "nearest" });
     runAsk(turn, turnData, false);
