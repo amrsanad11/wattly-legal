@@ -1,24 +1,33 @@
 "use strict";
-/* Wattly Assistant (Qwen) on the main website — guest-safe panel.
-   POST https://api.wattlyapp.store/api/v1/assistant/ask
-   {mode,message,language,surface:"website",session_id?} (no token on the
-   website: if the backend requires login it answers 401 and we show a
-   clear login-in-community message). GET /assistant/health advisory.
-   POST /assistant/feedback {answer_id,rating:1|-1}.
-   Privacy: public Wattly info only, never other people's private data.
-   write_post = draft to copy, never auto-published. Card actions confirm
-   first and open existing community detail flows — no auto-pay.
-   Product cards render ONLY from backend cards[] (real DB products):
-   type+positive id+title+finite price required, canonical
-   /community/product/<id> link, no invented stock/seller/discount. */
+/* Wattly Assistant (Qwen) on the main website — Grok-style restyle
+   2026-12-27 (suitable parts only): centered column, history/new chat,
+   user bubble / assistant plain text, tool status line by mode,
+   progressive reveal on arrival with Stop (backend POST is
+   non-streaming — no fake server streaming; Stop aborts the request,
+   during reveal it completes the text), source chips + sources drawer
+   from backend cards only, copy/rate/regenerate, exactly 2 follow-ups,
+   quick/detailed toggle (backend contract has NO detail field —
+   instruction suffix inside the 1000-char limit, composer cap 960),
+   private toggle, empty-state suggestions. No voice/image-gen/
+   connectors. Guest-safe: no token on the website and no user identity,
+   so history is kept in memory for this page session only (never
+   localStorage — a shared device must not leak another visitor's
+   chats); private toggle additionally drops the current chat from
+   history. If the backend requires login it answers 401 and we show a
+   clear login-in-community message. Privacy: public Wattly info only.
+   write_post = draft to copy, never auto-published. Card actions
+   confirm first, existing community detail flows, no auto-pay.
+   Handoff discloses support chat at 1 coin/message, never auto-sends.
+   Product cards render ONLY from backend cards[] (real DB products). */
 (function () {
   var API = "https://api.wattlyapp.store/api/v1";
+  var MAX = 960;
   var root = document.getElementById("wattly-assistant");
   if (!root) return;
   var lang = function () { return document.documentElement.lang === "en" ? "en" : "ar"; };
   var t = function (ar, en) { return lang() === "ar" ? ar : en; };
   var esc = function (s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return String(s == null ? "" : s).replace(/[&<>\"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   };
@@ -47,47 +56,100 @@
     write_post: [["عايز أعرض خدمة تركيب نجف في المعادي", "I want to offer chandelier installation in Maadi"],
                  ["عايز أطلب فني دهانات لشقة ١٢٠ متر", "I want to request a painter for a 120m flat"]]
   };
-  var mode = "suggest", sessionId = "", busy = false, ctrl = null;
+  var mode = "suggest", sessionId = "", busy = false;
+  var detail = "quick", privateMode = false;
+  var chats = [], currentId = null; /* in-memory only, see header */
+  var TOOL_STATUS = {
+    suggest: ["بيدوّر في منتجات وفنيين واتلي…", "Searching Wattly products and pros…"],
+    diagnose: ["بيحلّل المشكلة وبيدوّر على فنيين وخدمات…", "Analyzing the problem and searching pros/services…"],
+    summarize: ["بيقرأ المحتوى وبيلخّصه…", "Reading the content and summarizing…"],
+    write_post: ["بيكتب مسودة المنشور…", "Drafting your post…"]
+  };
+  var DETAIL_SUFFIX = {
+    quick: ["\n(رد مختصر في نقاط قصيرة)", "\n(Answer briefly, in short points)"],
+    detailed: ["\n(رد مفصّل بخطوات واضحة)", "\n(Answer in detail, with clear steps)"]
+  };
+  var FOLLOWUP_FALLBACK = {
+    suggest: [["في بدائل أرخص؟", "Any cheaper alternatives?"], ["قارنلي بين الاختيارات دي", "Compare these options for me"]],
+    diagnose: [["إيه أول حاجة أجرّبها بنفسي؟", "What's the first thing I can try myself?"], ["محتاج فني ولا أقدر أصلّحها؟", "Do I need a pro or can I fix it?"]],
+    summarize: [["لخّصها في سطرين", "Sum it up in two lines"], ["إيه أهم نقطة أخد بالي منها؟", "What's the key point to watch?"]],
+    write_post: [["خلّي المسودة أقصر", "Make the draft shorter"], ["زوّد تفاصيل عن السعر والمكان", "Add price and location details"]]
+  };
+  var KIND_LABEL = { product: ["منتج", "Product"], service: ["خدمة", "Service"],
+    technician: ["فني", "Pro"], provider: ["مقدّم خدمة", "Provider"], post: ["منشور", "Post"],
+    auction: ["مزاد", "Auction"], tender: ["مناقصة", "Tender"], deal: ["عرض", "Deal"], review: ["تقييم", "Review"] };
 
   root.innerHTML =
-    '<div class="wa-head"><span class="wa-ic" aria-hidden="true">✦</span><div class="wa-grow">' +
-    "<h2 data-wa-i18n></h2><p data-wa-sub></p></div></div>" +
-    '<p class="wa-note" data-wa-privacy></p>' +
+    '<div class="wa-toolbar">' +
+    '<button type="button" class="wa-tool" data-wa-history></button>' +
+    '<button type="button" class="wa-tool" data-wa-new></button>' +
+    '<span class="wa-sp"></span>' +
+    '<span class="wa-seg" role="group"><button type="button" data-wa-detail="quick" aria-pressed="true"></button>' +
+    '<button type="button" data-wa-detail="detailed" aria-pressed="false"></button></span>' +
+    '<button type="button" class="wa-tool wa-private" data-wa-private aria-pressed="false"></button></div>' +
+    '<p class="wa-private-note" data-wa-private-note hidden></p>' +
+    '<div class="wa-backdrop" data-wa-backdrop hidden></div>' +
+    '<aside class="wa-drawer" data-wa-drawer hidden><div class="wa-drawer-head"><b data-wa-drawer-title></b>' +
+    '<button type="button" class="wa-x" data-wa-drawer-close aria-label="Close">✕</button></div>' +
+    '<p class="wa-hint" data-wa-drawer-hint></p><div data-wa-history-list></div>' +
+    '<button type="button" class="wa-btn ghost" data-wa-history-clear></button></aside>' +
     '<div class="wa-health" role="status"></div>' +
-    '<div class="wa-modes" role="tablist"></div>' +
-    '<div class="wa-suggest"></div>' +
-    '<form class="wa-form"><label class="wa-label" for="wa-input"></label>' +
-    '<textarea id="wa-input" rows="4" maxlength="2000" dir="auto"></textarea>' +
-    '<p class="wa-sensitive" role="note"></p>' +
-    '<div class="wa-row"><button class="wa-send" type="submit"></button>' +
-    '<button class="wa-clear" type="button" hidden></button>' +
-    '<span class="wa-count" dir="ltr">0 / 2000</span></div></form>' +
-    '<div class="wa-thread" aria-live="polite"></div>';
+    '<div class="wa-empty"><span class="wa-ic" aria-hidden="true">✦</span>' +
+    '<h2 data-wa-i18n></h2><p data-wa-sub></p><div class="wa-empty-cards"></div></div>' +
+    '<div class="wa-thread" aria-live="polite"></div>' +
+    '<div class="wa-composer-wrap"><div class="wa-modes" role="tablist"></div>' +
+    '<form class="wa-composer"><label class="wa-sr" for="wa-input"></label>' +
+    '<textarea id="wa-input" rows="1" maxlength="' + MAX + '" dir="auto"></textarea>' +
+    '<div class="wa-composer-row"><span class="wa-privacy"></span>' +
+    '<span class="wa-count" dir="ltr">0 / ' + MAX + '</span>' +
+    '<button class="wa-send" type="submit" aria-label="Ask">✦</button></div></form></div>';
 
   var els = {
     title: root.querySelector("[data-wa-i18n]"), sub: root.querySelector("[data-wa-sub]"),
-    privacy: root.querySelector("[data-wa-privacy]"), health: root.querySelector(".wa-health"),
-    modes: root.querySelector(".wa-modes"), suggest: root.querySelector(".wa-suggest"),
-    form: root.querySelector(".wa-form"), label: root.querySelector(".wa-label"),
-    input: root.querySelector("#wa-input"), sensitive: root.querySelector(".wa-sensitive"),
-    send: root.querySelector(".wa-send"), clear: root.querySelector(".wa-clear"),
-    count: root.querySelector(".wa-count"), thread: root.querySelector(".wa-thread")
+    health: root.querySelector(".wa-health"), modes: root.querySelector(".wa-modes"),
+    empty: root.querySelector(".wa-empty"), emptyCards: root.querySelector(".wa-empty-cards"),
+    form: root.querySelector(".wa-composer"), label: root.querySelector(".wa-sr"),
+    input: root.querySelector("#wa-input"), privacy: root.querySelector(".wa-privacy"),
+    send: root.querySelector(".wa-send"), count: root.querySelector(".wa-count"),
+    thread: root.querySelector(".wa-thread"),
+    historyBtn: root.querySelector("[data-wa-history]"), newBtn: root.querySelector("[data-wa-new]"),
+    privateBtn: root.querySelector("[data-wa-private]"),
+    privateNote: root.querySelector("[data-wa-private-note]"),
+    drawer: root.querySelector("[data-wa-drawer]"), backdrop: root.querySelector("[data-wa-backdrop]"),
+    historyList: root.querySelector("[data-wa-history-list]")
   };
 
+  function syncEmpty() { els.empty.hidden = els.thread.children.length > 0; }
+  function syncCount() {
+    els.count.textContent = els.input.value.length + " / " + MAX;
+    els.input.style.height = "auto";
+    els.input.style.height = Math.min(els.input.scrollHeight, 160) + "px";
+  }
+  els.input.addEventListener("input", syncCount);
+  els.input.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submitAsk(); }
+  });
+
   function renderStatic() {
-    els.title.textContent = t("اسأل مساعد واتلي", "Ask the Wattly assistant");
+    els.title.textContent = t("أهلًا بيك في مساعد واتلي", "Welcome to Wattly Assistant");
     els.sub.textContent = t(
-      "بيقترح منتجات وفنيين من واتلي، يشخّص مشاكل البيت، يلخّص، ويساعدك تكتب منشور. الردود من نموذج محلي وممكن تاخد وقت.",
-      "Suggests Wattly products and pros, diagnoses home problems, summarizes, and helps you write posts. Answers come from a local model and can take a while.");
-    els.privacy.textContent = t(
-      "المساعد بيستخدم معلومات واتلي العامة بس، ومش بيظهر بيانات خاصة لحد.",
-      "The assistant uses public Wattly information only and never shows anyone's private data.");
+      "بيقترح منتجات وفنيين من واتلي، يشخّص مشاكل البيت، يلخّص، ويساعدك تكتب منشور.",
+      "Suggests Wattly products and pros, diagnoses home problems, summarizes, and helps you write posts.");
     els.label.textContent = t("سؤالك", "Your question");
-    els.sensitive.textContent = t(
-      "⚠ متشاركش بيانات حساسة: كلمات سر، أرقام بطاقات/حسابات، أو بيانات شخصية لحد تاني. المحادثة بتفضل في الصفحة دي وتقدر تمسحها في أي وقت.",
-      "⚠ Don't share sensitive data: passwords, card/account numbers, or anyone else's personal details. The conversation stays on this page and you can clear it anytime.");
-    els.send.textContent = t("✦ اسأل المساعد", "✦ Ask the assistant");
-    els.clear.textContent = t("امسح المحادثة", "Clear conversation");
+    els.privacy.textContent = t("🔒 معلومات واتلي العامة بس — متكتبش بيانات حساسة.",
+      "🔒 Public Wattly info only — no sensitive data.");
+    els.historyBtn.textContent = t("المحادثات", "History");
+    els.newBtn.textContent = t("محادثة جديدة", "New chat");
+    els.privateBtn.textContent = t("🔒 خاص", "🔒 Private");
+    els.privateNote.textContent = t("وضع خاص: المحادثة دي مش هتتحفظ في تاريخ الجلسة.",
+      "Private mode: this chat won't be kept in session history.");
+    root.querySelector('[data-wa-detail="quick"]').textContent = t("سريع", "Quick");
+    root.querySelector('[data-wa-detail="detailed"]').textContent = t("مفصّل", "Detailed");
+    root.querySelector("[data-wa-drawer-title]").textContent = t("محادثاتك", "Your chats");
+    root.querySelector("[data-wa-drawer-hint]").textContent = t(
+      "على الموقع المحادثات بتفضل في جلسة الصفحة دي بس ومش بتتحفظ على الجهاز — سجّل دخولك في المجتمع عشان تاريخك يتحفظ لحسابك.",
+      "On the website, chats live only in this page session and aren't saved on the device — log in to the community to keep history on your account.");
+    root.querySelector("[data-wa-history-clear]").textContent = t("امسح كل المحادثات", "Delete all chats");
     els.modes.innerHTML = MODES.map(function (m) {
       return '<button type="button" role="tab" aria-selected="' + (m[0] === mode) +
         '" class="wa-mode' + (m[0] === mode ? " active" : "") + '" data-wa-mode="' + m[0] + '">' +
@@ -98,22 +160,65 @@
     });
     var cur = MODES.filter(function (m) { return m[0] === mode; })[0] || MODES[0];
     els.input.placeholder = t(cur[3], cur[4]);
-    els.suggest.innerHTML = (SUGGESTIONS[mode] || []).map(function (pair) {
+    els.emptyCards.innerHTML = (SUGGESTIONS[mode] || []).map(function (pair) {
       var q = t(pair[0], pair[1]);
-      return '<button type="button" class="wa-chip" data-wa-q="' + esc(q) + '">' + esc(q) + "</button>";
+      return '<button type="button" class="wa-empty-card" data-wa-q="' + esc(q) + '" dir="auto">' + esc(q) + "</button>";
     }).join("");
-    els.suggest.querySelectorAll("[data-wa-q]").forEach(function (b) {
-      b.onclick = function () { els.input.value = b.dataset.waQ; syncCount(); ask(); };
+    els.emptyCards.querySelectorAll("[data-wa-q]").forEach(function (b) {
+      b.onclick = function () { els.input.value = b.dataset.waQ; syncCount(); submitAsk(); };
     });
   }
-  function syncCount() { els.count.textContent = els.input.value.length + " / 2000"; }
-  els.input.addEventListener("input", syncCount);
   document.querySelectorAll("[data-set-language]").forEach(function (b) {
     b.addEventListener("click", function () { setTimeout(renderStatic, 0); });
   });
-  els.clear.onclick = function () {
-    els.thread.innerHTML = ""; sessionId = ""; els.clear.hidden = true; els.input.focus();
+  root.querySelectorAll("[data-wa-detail]").forEach(function (b) {
+    b.onclick = function () {
+      detail = b.dataset.waDetail;
+      root.querySelectorAll("[data-wa-detail]").forEach(function (x) {
+        x.setAttribute("aria-pressed", String(x.dataset.waDetail === detail));
+      });
+    };
+  });
+  els.privateBtn.onclick = function () {
+    privateMode = !privateMode;
+    els.privateBtn.setAttribute("aria-pressed", String(privateMode));
+    els.privateBtn.classList.toggle("on", privateMode);
+    els.privateNote.hidden = !privateMode;
+    if (privateMode && currentId) {
+      chats = chats.filter(function (c) { return c.id !== currentId; });
+    }
   };
+  function renderHistory() {
+    els.historyList.innerHTML = chats.length ? chats.map(function (c) {
+      return '<div class="wa-history-row' + (c.id === currentId ? " active" : "") + '">' +
+        '<button type="button" class="wa-history-open" data-wa-open="' + esc(c.id) + '">' +
+        '<b dir="auto">' + esc(c.title) + "</b><span>" + c.turns.length + " " + t("سؤال", "q") + "</span></button>" +
+        '<button type="button" class="wa-x" data-wa-del="' + esc(c.id) + '" aria-label="' +
+        esc(t("امسح المحادثة", "Delete chat")) + '">✕</button></div>';
+    }).join("") : '<p class="wa-hint">' + esc(t("لسه مفيش محادثات في الجلسة دي.", "No chats in this session yet.")) + "</p>";
+    els.historyList.querySelectorAll("[data-wa-open]").forEach(function (b) {
+      b.onclick = function () { openChat(b.dataset.waOpen); closeDrawer(); };
+    });
+    els.historyList.querySelectorAll("[data-wa-del]").forEach(function (b) {
+      b.onclick = function () {
+        chats = chats.filter(function (c) { return c.id !== b.dataset.waDel; });
+        if (currentId === b.dataset.waDel) newChat();
+        renderHistory();
+      };
+    });
+  }
+  function openDrawer() { renderHistory(); els.drawer.hidden = false; els.backdrop.hidden = false; }
+  function closeDrawer() { els.drawer.hidden = true; els.backdrop.hidden = true; }
+  els.historyBtn.onclick = openDrawer;
+  root.querySelector("[data-wa-drawer-close]").onclick = closeDrawer;
+  els.backdrop.onclick = closeDrawer;
+  root.querySelector("[data-wa-history-clear]").onclick = function () {
+    chats = []; newChat(); renderHistory();
+  };
+  function newChat() {
+    currentId = null; sessionId = ""; els.thread.innerHTML = ""; syncEmpty(); els.input.focus();
+  }
+  els.newBtn.onclick = newChat;
 
   function safeHref(card) {
     var u = typeof card.url === "string" ? card.url.trim() : "";
@@ -233,6 +338,71 @@
       html += '<div class="wa-cards">' + others.map(cardHtml).join("") + "</div>";
     return html;
   }
+  function validCards(cards) {
+    var seen = {}, list = [];
+    (Array.isArray(cards) ? cards : []).forEach(function (raw) {
+      if (list.length >= 12) return;
+      var c = validCard(raw); if (!c) return;
+      var key = c.type + ":" + c.id; if (seen[key]) return;
+      seen[key] = 1; list.push(c);
+    });
+    return list;
+  }
+  function followups(d, forMode) {
+    var out = [];
+    (Array.isArray(d && d.suggestions) ? d.suggestions : []).forEach(function (s) {
+      var q = String(s || "").trim().slice(0, MAX);
+      if (q && out.indexOf(q) < 0 && out.length < 2) out.push(q);
+    });
+    (FOLLOWUP_FALLBACK[forMode] || FOLLOWUP_FALLBACK.suggest).forEach(function (pair) {
+      var q = t(pair[0], pair[1]);
+      if (out.length < 2 && out.indexOf(q) < 0) out.push(q);
+    });
+    return out.slice(0, 2);
+  }
+  function sourcesHtml(cards) {
+    var list = validCards(cards);
+    if (!list.length) return "";
+    var chips = list.slice(0, 6).map(function (c) {
+      var href = cardHref(c);
+      var kl = KIND_LABEL[c.type] || [c.type, c.type];
+      var label = t(kl[0], kl[1]) + " · " + (c.title.length > 42 ? c.title.slice(0, 42) + "…" : c.title);
+      return href ? '<a class="wa-src-chip" href="' + esc(href) + '" dir="auto">' + esc(label) + "</a>"
+                  : '<span class="wa-src-chip" dir="auto">' + esc(label) + "</span>";
+    }).join("");
+    return '<div class="wa-sources"><span class="wa-sources-label">' +
+      esc(t("المصادر من واتلي", "Sources from Wattly")) + "</span>" + chips +
+      '<button type="button" class="wa-src-all" data-wa-sources>' +
+      esc(t("كل المصادر", "All sources")) + " (" + list.length + ")</button></div>";
+  }
+  function sourcesDrawer(cards) {
+    var list = validCards(cards);
+    var old = root.querySelector(".wa-src-modal"); if (old) old.remove();
+    var rows = list.map(function (c) {
+      var href = cardHref(c), img = safeImg(c.image_url || "");
+      var kl = KIND_LABEL[c.type] || [c.type, c.type];
+      var inner = (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">'
+                       : '<span class="wa-card-ic" aria-hidden="true">✦</span>') +
+        '<span class="wa-card-main"><b dir="auto">' + esc(c.title) + "</b>" +
+        (c.subtitle ? '<span class="wa-card-sub" dir="auto">' + esc(c.subtitle) + "</span>" : "") +
+        '<span class="wa-card-meta"><span class="wa-tag">' + esc(t(kl[0], kl[1])) + "</span>" +
+        (c.price != null ? '<span class="wa-price">' + fmtPrice(c.price) + "</span>" : "") + "</span></span>";
+      return href ? '<a class="wa-src-row" href="' + esc(href) + '">' + inner + "</a>"
+                  : '<div class="wa-src-row">' + inner + "</div>";
+    }).join("");
+    var wrap = document.createElement("div");
+    wrap.className = "wa-src-modal";
+    wrap.innerHTML = '<div class="wa-backdrop"></div><div class="wa-src-panel" role="dialog" aria-modal="true">' +
+      '<div class="wa-drawer-head"><b>' + esc(t("مصادر الرد", "Answer sources")) + "</b>" +
+      '<button type="button" class="wa-x" data-wa-src-close aria-label="Close">✕</button></div>' +
+      '<p class="wa-hint">' + esc(t("دي العناصر الحقيقية من واتلي اللي الرد اعتمد عليها — اضغط أي مصدر عشان تفتحه.",
+        "These are the real Wattly items this answer is based on — tap any source to open it.")) + "</p>" +
+      '<div class="wa-src-list">' + (rows || '<p class="wa-hint">' +
+        esc(t("مفيش مصادر في الرد ده.", "No sources in this answer.")) + "</p>") + "</div></div>";
+    root.appendChild(wrap);
+    wrap.querySelector("[data-wa-src-close]").onclick = function () { wrap.remove(); };
+    wrap.querySelector(".wa-backdrop").onclick = function () { wrap.remove(); };
+  }
   function resultHtml(d, forMode) {
     var disclaimer = String((d && d.disclaimer) || "").trim() ||
       (forMode === "diagnose" ? t(
@@ -245,22 +415,28 @@
         '</p><a class="wa-btn" href="/community/messages">' +
         esc(t("كلّم الدعم (١ كوين/رسالة)", "Contact support (1 coin/message)")) + "</a></div>" : "";
     var rate = d && d.answer_id != null
-      ? '<div class="wa-rate"><span>' + esc(t("الرد ده مفيد؟", "Was this helpful?")) + "</span>" +
-        '<button type="button" class="wa-rate-btn" data-wa-rating="1" aria-label="' + esc(t("مفيد", "Helpful")) + '">👍</button>' +
+      ? '<span class="wa-rate"><button type="button" class="wa-rate-btn" data-wa-rating="1" aria-label="' + esc(t("مفيد", "Helpful")) + '">👍</button>' +
         '<button type="button" class="wa-rate-btn" data-wa-rating="-1" aria-label="' + esc(t("مش مفيد", "Not helpful")) + '">👎</button>' +
-        '<span class="wa-rate-note" role="status"></span></div>' : "";
-    return '<div class="wa-answer" dir="auto">' + linkify(String((d && d.answer) || "").trim()) + "</div>" +
+        '<span class="wa-rate-note" role="status"></span></span>' : "";
+    var fups = followups(d, forMode);
+    return sourcesHtml(d && d.cards) +
+      '<div class="wa-answer" dir="auto">' + linkify(String((d && d.answer) || "").trim()) + "</div>" +
       cardsHtml(d && d.cards, forMode) +
       (disclaimer ? '<p class="wa-note" dir="auto">' + esc(disclaimer) + "</p>" : "") +
       '<div class="wa-meta">' + (d && d.cached ? '<span class="wa-tag">' + esc(t("رد محفوظ", "Cached answer")) + "</span>" : "") +
       (d && d.model ? '<span dir="ltr">' + esc(d.model) + "</span>" : "") + "</div>" +
-      handoff + rate +
-      '<div class="wa-row"><button type="button" class="wa-btn ghost" data-wa-copy>' +
-      esc(forMode === "write_post" ? t("انسخ المسودة", "Copy draft") : t("انسخ الرد", "Copy answer")) + "</button>" +
+      handoff +
+      '<div class="wa-actrow"><button type="button" class="wa-act" data-wa-copy>' +
+      esc(forMode === "write_post" ? t("انسخ المسودة", "Copy draft") : t("نسخ", "Copy")) + "</button>" +
+      '<button type="button" class="wa-act" data-wa-regen>' + esc(t("رد تاني", "Regenerate")) + "</button>" +
+      rate + "</div>" +
       (forMode === "write_post"
-        ? '<span class="wa-hint">' + esc(t("مش هيتنشر حاجة لوحدها — انسخ المسودة وراجعها وانشرها بنفسك من المجتمع.",
-            "Nothing is published automatically — copy the draft, review it, and post it yourself from the community.")) + "</span>" : "") +
-      "</div>";
+        ? '<p class="wa-hint">' + esc(t("مش هيتنشر حاجة لوحدها — انسخ المسودة وراجعها وانشرها بنفسك من المجتمع.",
+            "Nothing is published automatically — copy the draft, review it, and post it yourself from the community.")) + "</p>" : "") +
+      '<div class="wa-followups"><span class="wa-sources-label">' + esc(t("كمّل بسؤال", "Follow up")) + "</span>" +
+      fups.map(function (q) {
+        return '<button type="button" class="wa-followup" data-wa-followup="' + esc(q) + '" dir="auto">' + esc(q) + "</button>";
+      }).join("") + "</div>";
   }
   function errorHtml(status, detail) {
     var msg = status === 401
@@ -279,7 +455,7 @@
       (status === 401 ? '<a class="wa-btn" href="/community/assistant">' +
         esc(t("افتح المساعد في المجتمع", "Open the assistant in the community")) + "</a>" : "") + "</div>";
   }
-  function wireResult(box, d) {
+  function wireResult(box, d, turnData, turnEl) {
     var copy = box.querySelector("[data-wa-copy]");
     if (copy) copy.onclick = function () {
       var text = String((d && d.answer) || "");
@@ -287,6 +463,16 @@
         copy.textContent = t("اتنسخ ✓", "Copied ✓");
       }).catch(function () { /* manual copy */ });
     };
+    var src = box.querySelector("[data-wa-sources]");
+    if (src) src.onclick = function () { sourcesDrawer(d && d.cards); };
+    var regen = box.querySelector("[data-wa-regen]");
+    if (regen) regen.onclick = function () { if (!busy) runAsk(turnEl, turnData, true); };
+    box.querySelectorAll("[data-wa-followup]").forEach(function (b) {
+      b.onclick = function () {
+        if (busy) return;
+        els.input.value = b.dataset.waFollowup.slice(0, MAX); syncCount(); submitAsk();
+      };
+    });
     box.querySelectorAll("[data-wa-rating]").forEach(function (b) {
       b.onclick = function () {
         var note = box.querySelector(".wa-rate-note");
@@ -319,40 +505,52 @@
       };
     });
   }
-
-  function ask() {
-    if (busy) return;
-    var message = els.input.value.trim();
-    if (!message) { els.input.focus(); return; }
-    busy = true; els.send.disabled = true;
+  function renderTurn(turnData) {
     var turn = document.createElement("div"); turn.className = "wa-turn";
     turn.innerHTML = '<div class="wa-user" dir="auto"></div><div class="wa-reply"></div>';
-    turn.querySelector(".wa-user").textContent = message;
-    els.thread.appendChild(turn);
-    els.clear.hidden = false;
+    turn.querySelector(".wa-user").textContent = turnData.q;
     var box = turn.querySelector(".wa-reply");
-    ctrl = ("AbortController" in window) ? new AbortController() : null;
+    if (turnData.d) {
+      box.innerHTML = resultHtml(turnData.d, turnData.mode);
+      wireResult(box, turnData.d, turnData, turn);
+    }
+    els.thread.appendChild(turn); syncEmpty();
+    return turn;
+  }
+  function openChat(id) {
+    var c = chats.filter(function (x) { return x.id === id; })[0]; if (!c) return;
+    currentId = c.id; sessionId = c.session_id || ""; els.thread.innerHTML = "";
+    c.turns.forEach(renderTurn);
+    syncEmpty();
+  }
+  function runAsk(turnEl, turnData, isRegen) {
+    if (busy) return;
+    busy = true; els.send.disabled = true;
+    var box = turnEl.querySelector(".wa-reply");
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
     var started = Date.now();
-    box.innerHTML = '<div class="wa-loading" role="status"><span class="wa-spin" aria-hidden="true"></span>' +
-      '<span data-wa-stage>' + esc(t("المساعد بيفكر… النموذج ممكن ياخد وقت، خصوصًا أول مرة.",
-        "The assistant is thinking… the model can take a while, especially the first time.")) + "</span>" +
+    var st = TOOL_STATUS[turnData.mode] || TOOL_STATUS.suggest;
+    box.innerHTML = '<div class="wa-status" role="status"><span class="wa-dot" aria-hidden="true"></span>' +
+      '<span data-wa-stage>' + esc(t(st[0], st[1])) + "</span>" +
       '<span class="wa-elapsed" dir="ltr">0s</span>' +
-      (ctrl ? '<button type="button" class="wa-btn ghost" data-wa-cancel>' + esc(t("إلغاء", "Cancel")) + "</button>" : "") +
+      (ctrl ? '<button type="button" class="wa-stop" data-wa-cancel>' + esc(t("إيقاف", "Stop")) + "</button>" : "") +
       "</div>";
     var stage = box.querySelector("[data-wa-stage]"), elapsed = box.querySelector(".wa-elapsed");
     var tick = setInterval(function () {
       var s = Math.round((Date.now() - started) / 1000);
       if (elapsed) elapsed.textContent = s + "s";
       if (stage && s >= 20) stage.textContent = t(
-        "لسه شغال — بيدوّر في منتجات وخدمات واتلي وبيكتب الرد…",
-        "Still working — searching Wattly products/services and writing the answer…");
+        "لسه شغال — النموذج المحلي بيكتب الرد…", "Still working — the local model is writing…");
       if (stage && s >= 60) stage.textContent = t(
-        "طوّل شوية، ده طبيعي مع النموذج المحلي — تقدر تلغي وتحاول تاني.",
-        "It's taking a while, that's normal for the local model — you can cancel and retry.");
+        "طوّل شوية، ده طبيعي مع النموذج المحلي — تقدر توقف وتحاول تاني.",
+        "It's taking a while, that's normal for the local model — you can stop and retry.");
     }, 1000);
     var cancelBtn = box.querySelector("[data-wa-cancel]");
     if (cancelBtn) cancelBtn.onclick = function () { if (ctrl) ctrl.abort(); };
-    var body = { mode: mode, message: message, language: lang(), surface: "website" };
+    var suffix = DETAIL_SUFFIX[detail] || DETAIL_SUFFIX.quick;
+    var body = { mode: turnData.mode,
+      message: (turnData.q + t(suffix[0], suffix[1])).slice(0, 1000),
+      language: lang(), surface: "website" };
     if (sessionId) body.session_id = sessionId;
     fetch(API + "/assistant/ask", {
       method: "POST",
@@ -368,14 +566,49 @@
     }).then(function (d) {
       clearInterval(tick);
       if (d && d.session_id) sessionId = d.session_id;
-      box.innerHTML = resultHtml(d, mode);
-      wireResult(box, d);
-      els.input.value = ""; syncCount();
+      /* Progressive reveal of the arrived answer (not server streaming). */
+      var answer = String((d && d.answer) || "").trim();
+      box.innerHTML = '<div class="wa-answer" dir="auto"></div>' +
+        '<div class="wa-status"><span class="wa-dot" aria-hidden="true"></span><span>' +
+        esc(t("بيظهر الرد…", "Showing the answer…")) + "</span>" +
+        '<button type="button" class="wa-stop" data-wa-reveal-stop>' + esc(t("إيقاف", "Stop")) + "</button></div>";
+      var ansEl = box.querySelector(".wa-answer");
+      return new Promise(function (resolve) {
+        var i = 0, done = false;
+        var step = Math.max(2, Math.ceil(answer.length / 60));
+        var finish = function () { if (done) return; done = true; clearInterval(iv); resolve(d); };
+        var iv = setInterval(function () {
+          i += step;
+          if (ansEl) ansEl.textContent = answer.slice(0, i);
+          if (i >= answer.length) finish();
+        }, 24);
+        var sb = box.querySelector("[data-wa-reveal-stop]");
+        if (sb) sb.onclick = finish;
+        if (!answer) finish();
+      });
+    }).then(function (d) {
+      box.innerHTML = resultHtml(d, turnData.mode);
+      wireResult(box, d, turnData, turnEl);
+      turnData.d = { answer: d.answer, cards: d.cards, answer_id: d.answer_id,
+        disclaimer: d.disclaimer, handoff: d.handoff, suggestions: d.suggestions,
+        cached: d.cached, model: d.model };
+      if (!privateMode) {
+        var chat = chats.filter(function (c) { return c.id === currentId; })[0];
+        if (!chat) {
+          chat = { id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+            title: turnData.q.slice(0, 80), session_id: "", turns: [] };
+          currentId = chat.id; chats.unshift(chat);
+        }
+        chat.session_id = sessionId;
+        if (!isRegen && chat.turns.indexOf(turnData) < 0) chat.turns.push(turnData);
+        chat.turns = chat.turns.slice(-40);
+        chats = [chat].concat(chats.filter(function (c) { return c.id !== chat.id; })).slice(0, 30);
+      }
     }).catch(function (e) {
       clearInterval(tick);
       if (e && e.name === "AbortError") {
         box.innerHTML = '<p class="wa-hint" role="status">' +
-          esc(t("اتلغى الطلب — اسأل تاني وقت ما تحب.", "Request cancelled — ask again whenever you're ready.")) + "</p>";
+          esc(t("وقّفت الطلب — اسأل تاني وقت ما تحب.", "Stopped — ask again whenever you're ready.")) + "</p>";
       } else if (e && e.status) {
         box.innerHTML = errorHtml(e.status, e.detail);
       } else {
@@ -386,7 +619,17 @@
       busy = false; els.send.disabled = false; els.input.focus();
     });
   }
-  els.form.addEventListener("submit", function (e) { e.preventDefault(); ask(); });
+  function submitAsk() {
+    if (busy) return;
+    var message = els.input.value.trim();
+    if (!message) { els.input.focus(); return; }
+    var turnData = { mode: mode, q: message, d: null };
+    var turn = renderTurn(turnData);
+    els.input.value = ""; syncCount();
+    turn.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    runAsk(turn, turnData, false);
+  }
+  els.form.addEventListener("submit", function (e) { e.preventDefault(); submitAsk(); });
 
   /* health is advisory only — never blocks asking */
   fetch(API + "/assistant/health", { headers: { "Accept": "application/json" } })
@@ -412,5 +655,5 @@
         "We can't confirm the assistant's status right now — you can still try asking.")) + "</p>";
     });
 
-  renderStatic(); syncCount();
+  renderStatic(); syncCount(); syncEmpty();
 })();
